@@ -2,14 +2,22 @@
 
 **Magnitude + Pi** opens the native Magnitude web UI from the Umbrel dashboard. Download a local model there, then connect T3 Code to use Pi against that model. Projects, Pi sessions, pairing state and downloaded models persist in the app's data directory. The Pi/T3 container builds from the source in this store on first installation. Supported build architectures are x86-64 and ARM64.
 
-## Install the private store
+## Install from the Umbrel App Store
 
-Umbrel fetches community catalogs over HTTP(S). The included catalog service serves a read-only snapshot on the Umbrel node's loopback interface. GitHub credentials stay on the computer that checks out this private repository.
+Open **Community App Stores** in the Umbrel App Store, add the following repository URL, then choose **Nicktee → Magnitude + Pi → Install**.
 
-1. On a computer signed into GitHub, clone the repository and copy the tracked files to your Umbrel over SSH. Replace `umbrel@umbrel.local` with your node's SSH address.
+```text
+https://github.com/ntheile/nicktee-umbrel-community-store
+```
+
+## Optional local catalog mirror
+
+Umbrel fetches community catalogs over HTTP(S). The included catalog service serves a read-only snapshot on the Umbrel node's loopback interface. Use this option to control when the node receives catalog updates.
+
+1. On your computer, clone the repository and copy the tracked files to your Umbrel over SSH. Replace `umbrel@umbrel.local` with your node's SSH address.
 
    ```sh
-   gh repo clone ntheile/nicktee-umbrel-community-store
+   git clone https://github.com/ntheile/nicktee-umbrel-community-store.git
    cd nicktee-umbrel-community-store
    git archive HEAD | ssh umbrel@umbrel.local 'mkdir -p ~/nicktee-community-store && tar -xf - -C ~/nicktee-community-store'
    ```

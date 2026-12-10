@@ -1,0 +1,4 @@
+.env
+.env.*
+nicktee-magnitude-pi/data/*/*
+!nicktee-magnitude-pi/data/*/.gitkeep

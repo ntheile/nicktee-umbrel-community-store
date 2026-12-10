@@ -1,0 +1,20 @@
+manifestVersion: 1
+id: nicktee-magnitude-pi
+category: ai
+name: Magnitude + Pi
+version: "0.3.24-pi.2"
+tagline: Run local models and code with Pi
+description: Manage local models in Magnitude and use them from Pi through a private T3 Code environment. Download a model in Magnitude to get started.
+developer: Magnitude, Pi and T3 Code contributors
+icon: https://magnitude.dev/favicon.svg
+website: https://magnitude.dev
+repo: https://github.com/magnitudedev/magnitude
+support: https://docs.magnitude.dev
+port: 10101
+deterministicPassword: true
+dependencies: []
+gallery: []
+path: ""
+permissions:
+  - GPU
+submitter: Nicktee

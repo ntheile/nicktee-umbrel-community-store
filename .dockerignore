@@ -1,0 +1,9 @@
+**
+!umbrel-app-store.yml
+!nicktee-magnitude-pi
+!nicktee-magnitude-pi/**
+!private-store
+!private-store/Dockerfile
+!private-store/git.cgi
+nicktee-magnitude-pi/data/*/*
+!nicktee-magnitude-pi/data/*/.gitkeep

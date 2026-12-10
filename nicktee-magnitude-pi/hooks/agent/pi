@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+node /opt/pi/sync-models.mjs
+exec /opt/pi/node_modules/.bin/pi "$@"

@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+umask 077
+mkdir -p "$T3CODE_HOME/userdata" "$PI_CODING_AGENT_DIR"
+if [ ! -f "$T3CODE_HOME/userdata/settings.json" ]; then
+  cat > "$T3CODE_HOME/userdata/settings.json" <<'JSON'
+{"providerInstances":{"pi":{"driver":"pi","enabled":true},"codex":{"driver":"codex","enabled":false},"claudeAgent":{"driver":"claudeAgent","enabled":false}},"defaultModelSelection":{"instanceId":"pi","model":"default"}}
+JSON
+fi
+exec t3 --host 0.0.0.0 --port 3773 --no-browser --auto-bootstrap-project-from-cwd /workspace

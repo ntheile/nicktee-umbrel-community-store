@@ -1,0 +1,35 @@
+services:
+  app_proxy:
+    environment:
+      APP_HOST: nicktee-magnitude-pi_engine_1
+      APP_PORT: 10100
+
+  engine:
+    image: magnitudedev/magnitude:0.3.24@sha256:3cf857dc6c6bbce33f357e2f8457173d89c45500a67e5974bc501418b7f29907
+    restart: unless-stopped
+    environment:
+      MAGNITUDE_NETWORK_KEY: ${APP_PASSWORD:?Umbrel app password required}
+      MAGNITUDE_ALLOWED_HOSTS: ${DEVICE_DOMAIN_NAME:-umbrel.local}
+    volumes:
+      - ${APP_DATA_DIR}/data/engine:/data
+    ports:
+      - "127.0.0.1:18776:10100"
+    networks: [default, coding]
+
+  agent:
+    build:
+      context: ${APP_DATA_DIR}/hooks/agent
+    restart: unless-stopped
+    depends_on: [engine]
+    environment:
+      MAGNITUDE_API_URL: http://engine:10100/inference/v1
+      MAGNITUDE_NETWORK_KEY: ${APP_PASSWORD:?Umbrel app password required}
+    volumes:
+      - ${APP_DATA_DIR}/data/agent:/agent
+      - ${APP_DATA_DIR}/data/workspace:/workspace
+    ports:
+      - "127.0.0.1:18775:3773"
+    networks: [coding]
+
+networks:
+  coding: {}

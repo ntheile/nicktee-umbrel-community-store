@@ -1,4 +1,7 @@
 .env
 .env.*
-nicktee-magnitude-pi/data/*/*
-!nicktee-magnitude-pi/data/*/.gitkeep
+.dev/
+# App data folders ship empty, with a .gitkeep to keep each one
+nicktee-*/data/**
+!nicktee-*/data/**/
+!nicktee-*/data/**/.gitkeep

@@ -1,9 +1,11 @@
 FROM alpine/git@sha256:e4b3f90659bd0bb4f68a3ebbefe976ec5d7b65e9299ec7f11448ecb876b719ec
 RUN apk add --no-cache busybox-extras git-daemon
+# Every app folder (nicktee-*) and the store manifest; .dockerignore leaves
+# out everything else, including app data
+COPY . /tmp/context
 WORKDIR /catalog
-COPY umbrel-app-store.yml .
-COPY nicktee-magnitude-pi/ nicktee-magnitude-pi/
-RUN git init -b main && git add . \
+RUN cp -R /tmp/context/umbrel-app-store.yml /tmp/context/nicktee-* . && rm -rf /tmp/context \
+    && git init -b main && git add . \
     && git -c user.name=Nicktee -c user.email=store@localhost commit -m "Store snapshot" \
     && git clone --bare . /srv/git/nicktee.git \
     && git --git-dir=/srv/git/nicktee.git config http.receivepack false \

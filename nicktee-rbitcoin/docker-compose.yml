@@ -1,0 +1,50 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: nicktee-rbitcoin_ui_1
+      APP_PORT: 8080
+
+  # No `ports:` on purpose. The node is reachable by other apps over Umbrel's
+  # app network and is not published on the device or the network around it.
+  node:
+    image: ghcr.io/ntheile/nicktee-rbitcoin:0.10.2-1
+    user: "1000:1000"
+    restart: unless-stopped
+    # The node flushes its store on SIGTERM, which Docker's 10s default can cut short
+    stop_grace_period: 5m
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+    environment:
+      RPC_USER: $APP_NICKTEE_RBITCOIN_RPC_USER
+      RPC_PASS: $APP_NICKTEE_RBITCOIN_RPC_PASS
+      RPC_PORT: $APP_NICKTEE_RBITCOIN_RPC_PORT
+      P2P_PORT: $APP_NICKTEE_RBITCOIN_P2P_PORT
+      ELECTRUM_PORT: $APP_NICKTEE_RBITCOIN_ELECTRUM_PORT
+      ESPLORA_PORT: $APP_NICKTEE_RBITCOIN_ESPLORA_PORT
+    networks:
+      default:
+        ipv4_address: $APP_NICKTEE_RBITCOIN_NODE_IP
+
+  # The status page. It saves the network in data/network, which the node
+  # container watches, so it needs no access to Docker.
+  ui:
+    image: ghcr.io/ntheile/nicktee-rbitcoin:0.10.2-1
+    user: "1000:1000"
+    restart: unless-stopped
+    entrypoint: ["python3", "/opt/rbitcoin-ui/server.py"]
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+    environment:
+      RPC_HOST: $APP_NICKTEE_RBITCOIN_NODE_IP
+      RPC_USER: $APP_NICKTEE_RBITCOIN_RPC_USER
+      RPC_PASS: $APP_NICKTEE_RBITCOIN_RPC_PASS
+      RPC_PORT: $APP_NICKTEE_RBITCOIN_RPC_PORT
+      P2P_PORT: $APP_NICKTEE_RBITCOIN_P2P_PORT
+      ELECTRUM_PORT: $APP_NICKTEE_RBITCOIN_ELECTRUM_PORT
+      ESPLORA_PORT: $APP_NICKTEE_RBITCOIN_ESPLORA_PORT
+      UI_PORT: 8080
+    networks:
+      default:
+        ipv4_address: $APP_NICKTEE_RBITCOIN_UI_IP

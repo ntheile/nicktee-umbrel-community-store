@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rbitcoin</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #f4f5f7; --surface: #ffffff; --ink: #101828; --muted: #5f6b7c; --line: #e3e7ee;
+    --brand: #0e1218; --brand-ink: #ffffff; --brand-muted: #a8b3c7;
+    --accent: #f7931a; --accent-hover: #e08310; --accent-ink: #1b1204;
+    --good: #12733c; --good-bg: #dff5e6; --bad: #b42318; --bad-bg: #fde4e1; --warn: #8a4b00; --warn-bg: #fff1d6;
+    --neutral-bg: #edf0f4; --field: #ffffff; --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0a0e15; --surface: #121823; --ink: #e8ebf0; --muted: #94a0b3; --line: #222b3a;
+      --brand: #060a11; --brand-muted: #8f9bb0;
+      --good: #57d08a; --good-bg: #0f2b1c; --bad: #ff8a80; --bad-bg: #3a1513; --warn: #ffc46b; --warn-bg: #3a2a10;
+      --neutral-bg: #1a2230; --field: #0c111a; --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button, input { font: inherit; }
+
+  .top { background: var(--brand); color: var(--brand-ink); }
+  .top .inner { max-width: 1080px; margin: 0 auto; padding: 22px 20px 74px; }
+  .titlebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .mark { width: 40px; height: 40px; border-radius: 10px; display: block; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  .pill { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, .1); color: var(--brand-muted); white-space: nowrap; }
+  .pill.ok { background: rgba(61, 220, 132, .16); color: #6ee7a4; }
+  .pill.main { background: rgba(247, 147, 26, .2); color: #ffb45c; }
+  .pill.bad { background: rgba(255, 107, 94, .18); color: #ff9b91; }
+  .subtitle { color: var(--brand-muted); margin: 10px 0 0; }
+  .tip { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; color: var(--brand-muted); margin-top: 14px; word-break: break-all; }
+
+  main { max-width: 1080px; margin: -56px auto 0; padding: 0 20px 56px; }
+  .banner { background: var(--bad-bg); color: var(--bad); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-weight: 500; }
+  .banner.warn { background: var(--warn-bg); color: var(--warn); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px; box-shadow: var(--shadow); min-width: 0; }
+  .grid { display: grid; gap: 16px; }
+  .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .two { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); margin-top: 16px; }
+  @media (max-width: 860px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .two { grid-template-columns: minmax(0, 1fr); } }
+  .stat .label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .stat .value { font-size: 28px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .stat .sub { color: var(--muted); font-size: 13px; }
+  h2 { font-size: 16px; margin: 0 0 14px; }
+  .stack > * + * { margin-top: 16px; }
+  .spaced { margin-top: 16px; }
+
+  .network { display: flex; gap: 20px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .network h2 { margin: 0 0 4px; }
+  .network p { margin: 0; color: var(--muted); font-size: 14px; max-width: 620px; }
+  .segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; padding: 3px; background: var(--neutral-bg); gap: 3px; }
+  .segmented button { background: transparent; color: var(--ink); border: 0; padding: 8px 18px; font-weight: 600; }
+  .segmented button:hover { background: var(--surface); }
+  .segmented button.active { background: var(--accent); color: var(--accent-ink); }
+
+  .progress { height: 10px; background: var(--neutral-bg); border-radius: 999px; overflow: hidden; margin: 6px 0 10px; }
+  .progress div { height: 100%; width: 0; background: var(--accent); transition: width .4s; }
+  .sync-line { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .sync-line strong { color: var(--ink); }
+
+  .services { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .service { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
+  .service .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+  .service .dot.ok { background: #22c55e; box-shadow: 0 0 0 3px var(--good-bg); }
+  .service .dot.bad { background: #ef4444; box-shadow: 0 0 0 3px var(--bad-bg); }
+  .service strong { display: block; font-size: 14px; }
+  .service span { color: var(--muted); font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 0 12px 10px 0; white-space: nowrap; }
+  td { padding: 11px 12px 11px 0; border-top: 1px solid var(--line); vertical-align: middle; font-size: 14px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td:last-child, th:last-child { padding-right: 0; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  .muted { color: var(--muted); }
+  .height { font-weight: 650; }
+
+  label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 500; color: var(--muted); }
+  input { background: var(--field); color: var(--ink); border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; width: 100%; }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .quick { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  button { background: var(--accent); color: var(--accent-ink); border: 1px solid transparent; border-radius: 9px; padding: 10px 16px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  button:hover { background: var(--accent-hover); }
+  button.secondary { background: var(--surface); color: var(--ink); border-color: var(--line); font-weight: 500; }
+  button.secondary:hover { background: var(--neutral-bg); }
+  button.icon { padding: 4px 9px; font-size: 12px; }
+  button:disabled { opacity: .55; cursor: default; }
+  form .row { display: flex; gap: 8px; align-items: end; }
+  form .row label { flex: 1; min-width: 0; }
+  .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .result { font-size: 13px; margin: 10px 0 0; min-height: 20px; word-break: break-all; color: var(--muted); }
+  .result.good { color: var(--good); }
+  .result.bad { color: var(--bad); }
+
+  .connect td:first-child { color: var(--muted); width: 38%; }
+  .connect .value { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .connect .value .mono { word-break: break-all; }
+  .connect .buttons { display: flex; gap: 4px; flex: none; }
+</style>
+</head>
+<body>
+<div class="top"><div class="inner">
+  <div class="titlebar">
+    <img class="mark" src="icon.svg" alt="">
+    <h1>rbitcoin</h1>
+    <span class="pill" id="chain">connecting</span>
+    <span class="pill" id="version"></span>
+  </div>
+  <p class="subtitle">A Bitcoin full node with Electrum and Esplora built in. Other apps on this Umbrel can use it in place of Bitcoin Node and Electrs.</p>
+  <div class="tip" id="tip"></div>
+</div></div>
+
+<main>
+  <div class="banner" id="banner" hidden></div>
+
+  <div class="card network">
+    <div>
+      <h2>Network</h2>
+      <p id="network-text">Regtest is a private chain on this Umbrel where you mine blocks yourself. Mainnet is the real Bitcoin network.</p>
+    </div>
+    <div class="segmented" role="group" aria-label="Network">
+      <button type="button" data-network="regtest">Regtest</button>
+      <button type="button" data-network="mainnet">Mainnet</button>
+    </div>
+  </div>
+  <div class="banner warn spaced" id="restart-note" hidden>Restart the apps that use rbitcoin (for example Mempool or Lightning Node) so they connect on the new network. They read the network when they start.</div>
+
+  <div class="card spaced" id="sync" hidden>
+    <h2>Sync</h2>
+    <div class="sync-line"><span><strong id="sync-percent">–</strong> verified</span><span id="sync-blocks"></span></div>
+    <div class="progress"><div id="sync-bar"></div></div>
+    <div class="sync-line"><span id="sync-state"></span><span id="sync-disk"></span></div>
+  </div>
+
+  <div class="grid stats spaced">
+    <div class="card stat"><div class="label">Block height</div><div class="value" id="blocks">–</div><div class="sub" id="blocks-sub">&nbsp;</div></div>
+    <div class="card stat"><div class="label">Mempool</div><div class="value" id="mempool">–</div><div class="sub" id="mempool-sub">&nbsp;</div></div>
+    <div class="card stat"><div class="label">Peers</div><div class="value" id="peers">–</div><div class="sub" id="peers-sub">&nbsp;</div></div>
+    <div class="card stat"><div class="label">Uptime</div><div class="value" id="uptime">–</div><div class="sub">Since the node started</div></div>
+  </div>
+
+  <div class="card spaced">
+    <h2>Services</h2>
+    <div class="services" id="services"></div>
+  </div>
+
+  <div class="grid two">
+    <div class="card">
+      <h2>Recent blocks</h2>
+      <div class="table-wrap"><table id="recent"></table></div>
+    </div>
+    <div class="stack">
+      <div class="card" id="mine-card" hidden>
+        <h2>Mine blocks</h2>
+        <div class="quick">
+          <button type="button" class="secondary" data-blocks="1">1 block</button>
+          <button type="button" class="secondary" data-blocks="6">6 blocks</button>
+          <button type="button" class="secondary" data-blocks="101">101 blocks</button>
+        </div>
+        <form id="mine">
+          <div class="row">
+            <label>Blocks<input type="number" id="mine-blocks" min="1" max="1000" value="1" required style="width:96px"></label>
+            <label>Reward to (optional)<input type="text" id="mine-address" placeholder="bcrt1…" autocomplete="off" spellcheck="false"></label>
+            <button type="submit" id="mine-button">Mine</button>
+          </div>
+        </form>
+        <p class="result" id="mine-result"></p>
+        <p class="hint">Without an address the reward goes to an output anyone can spend. A reward can be spent after 100 more blocks.</p>
+      </div>
+      <div class="card">
+        <h2>Connect another app</h2>
+        <table class="connect" id="connect"></table>
+        <p class="hint">Reachable from other apps on this Umbrel only. Nothing is published on your network. The ports are the same on regtest and mainnet.</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const byId = (id) => document.getElementById(id)
+  const NETWORK_TEXT = {
+    regtest: 'Regtest: a private chain on this Umbrel where you mine blocks yourself. It never connects to other nodes.',
+    mainnet: 'Mainnet: the real Bitcoin network. The node downloads, verifies and indexes the whole chain, which takes a lot of disk space and can take days.',
+  }
+  let revealed = false
+  let lastStatus = null
+  let busy = false
+  let switchedTo = null
+
+  function el(tag, properties = {}, ...children) {
+    const node = Object.assign(document.createElement(tag), properties)
+    node.append(...children)
+    return node
+  }
+
+  function ago(seconds) {
+    const elapsed = Math.max(0, Math.floor(Date.now() / 1000 - seconds))
+    if (elapsed < 60) return `${elapsed}s ago`
+    if (elapsed < 3600) return `${Math.floor(elapsed / 60)}m ago`
+    if (elapsed < 86400) return `${Math.floor(elapsed / 3600)}h ago`
+    return `${Math.floor(elapsed / 86400)}d ago`
+  }
+
+  function duration(seconds) {
+    const days = Math.floor(seconds / 86400)
+    const hours = Math.floor((seconds % 86400) / 3600)
+    const minutes = Math.floor((seconds % 3600) / 60)
+    if (days) return `${days}d ${hours}h`
+    if (hours) return `${hours}h ${minutes}m`
+    return `${minutes}m`
+  }
+
+  function bytes(count) {
+    if (count < 1024) return `${count} B`
+    if (count < 1048576) return `${(count / 1024).toFixed(1)} kB`
+    if (count < 1073741824) return `${(count / 1048576).toFixed(1)} MB`
+    return `${(count / 1073741824).toFixed(1)} GB`
+  }
+
+  function copyButton(value) {
+    const button = el('button', {type: 'button', className: 'secondary icon', textContent: 'Copy'})
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(value)
+        button.textContent = 'Copied'
+      } catch {
+        button.textContent = 'Copy failed'
+      }
+      setTimeout(() => { button.textContent = 'Copy' }, 1500)
+    })
+    return button
+  }
+
+  function renderConnect(status) {
+    const {connect, network} = status
+    const rows = [
+      ['Network', network],
+      ['JSON-RPC', `${connect.host}:${connect.rpcPort}`],
+      ['RPC username', connect.rpcUser],
+      ['RPC password', connect.rpcPass, true],
+      ['Electrum (TCP)', `${connect.host}:${connect.electrumPort}`],
+      ['Esplora REST', `http://${connect.host}:${connect.esploraPort}`],
+      ['P2P', `${connect.host}:${connect.p2pPort}`],
+    ]
+    byId('connect').replaceChildren(...rows.map(([label, value, secret]) => {
+      const buttons = el('span', {className: 'buttons'})
+      if (secret) {
+        const toggle = el('button', {type: 'button', className: 'secondary icon', textContent: revealed ? 'Hide' : 'Show'})
+        toggle.addEventListener('click', () => { revealed = !revealed; renderConnect(lastStatus) })
+        buttons.append(toggle)
+      }
+      buttons.append(copyButton(value))
+      const shown = secret && !revealed ? '•'.repeat(16) : value
+      return el('tr', {},
+        el('td', {textContent: label}),
+        el('td', {}, el('div', {className: 'value'}, el('span', {className: 'mono', textContent: shown}), buttons)),
+      )
+    }))
+  }
+
+  function renderServices(status) {
+    const {services, connect} = status
+    const entries = [
+      ['JSON-RPC', services.rpc, `:${connect.rpcPort}`],
+      ['Electrum', services.electrum, `:${connect.electrumPort}`],
+      ['Esplora', services.esplora, `:${connect.esploraPort}`],
+      ['P2P', services.p2p, `:${connect.p2pPort}`],
+    ]
+    byId('services').replaceChildren(...entries.map(([name, up, port]) => el('div', {className: 'service'},
+      el('span', {className: `dot ${up ? 'ok' : 'bad'}`}),
+      el('div', {}, el('strong', {textContent: `${name} ${up ? 'running' : 'not answering'}`}), el('span', {textContent: port})),
+    )))
+  }
+
+  function renderBlocks(blocks) {
+    byId('recent').replaceChildren(
+      el('tr', {}, el('th', {textContent: 'Height'}), el('th', {textContent: 'Hash'}), el('th', {className: 'num', textContent: 'Txs'}), el('th', {className: 'num', textContent: 'Size'}), el('th', {className: 'num', textContent: 'Mined'})),
+      ...blocks.map((block) => el('tr', {},
+        el('td', {className: 'height', textContent: block.height.toLocaleString()}),
+        el('td', {className: 'mono muted', textContent: `${block.hash.slice(0, 12)}…${block.hash.slice(-6)}`, title: block.hash}),
+        el('td', {className: 'num', textContent: block.transactions.toLocaleString()}),
+        el('td', {className: 'num muted', textContent: bytes(block.size)}),
+        el('td', {className: 'num muted', textContent: ago(block.time)}),
+      )),
+    )
+  }
+
+  function renderNetwork(status) {
+    for (const button of document.querySelectorAll('[data-network]')) {
+      button.classList.toggle('active', button.dataset.network === status.network)
+      button.disabled = busy
+    }
+    byId('network-text').textContent = `${NETWORK_TEXT[status.network]} After switching, restart the apps that use rbitcoin so they follow.`
+    byId('restart-note').hidden = switchedTo === null
+  }
+
+  function renderSync(node, network) {
+    const show = network === 'mainnet' || node.headers > node.blocks
+    byId('sync').hidden = !show
+    if (!show) return
+    const percent = Math.min(100, node.progress * 100)
+    const synced = node.blocks >= node.headers && !node.initialBlockDownload
+    byId('sync-percent').textContent = `${percent.toFixed(percent < 99.99 ? 2 : 0)}%`
+    byId('sync-bar').style.width = `${percent}%`
+    byId('sync-blocks').textContent = `${node.blocks.toLocaleString()} of ${node.headers.toLocaleString()} blocks`
+    let state
+    if (synced) state = 'Synced with the network'
+    else if (node.headers > node.blocks) state = 'Downloading and verifying blocks'
+    else state = 'Catching up with the network'
+    byId('sync-state').textContent = state
+    byId('sync-disk').textContent = node.sizeOnDisk ? `${bytes(node.sizeOnDisk)} on disk` : ''
+  }
+
+  function render(status) {
+    lastStatus = status
+    const {node} = status
+    const chain = byId('chain')
+    const banner = byId('banner')
+    renderNetwork(status)
+    renderServices(status)
+    renderConnect(status)
+
+    const regtest = status.network === 'regtest' && node !== null && node.regtest && !status.switching
+    byId('mine-card').hidden = status.network !== 'regtest'
+    byId('mine-button').disabled = !regtest
+    for (const button of document.querySelectorAll('[data-blocks]')) button.disabled = !regtest
+
+    if (node === null || status.switching) {
+      chain.textContent = status.switching || status.runningNetwork !== status.network ? `starting ${status.network}` : 'node unavailable'
+      chain.className = 'pill bad'
+      banner.hidden = false
+      banner.className = 'banner warn'
+      banner.textContent = status.switching || status.runningNetwork !== status.network
+        ? `The node is restarting on ${status.network}. This takes a few seconds, longer on mainnet while it closes its store.`
+        : status.error
+      if (node === null) return
+    } else {
+      banner.hidden = true
+      chain.textContent = `● ${node.chain}`
+      chain.className = `pill ${node.regtest ? 'ok' : 'main'}`
+    }
+
+    byId('version').textContent = node.version.replaceAll('/', '')
+    byId('tip').textContent = `Tip ${node.bestBlockHash}`
+    byId('blocks').textContent = node.blocks.toLocaleString()
+    byId('blocks-sub').textContent = node.recentBlocks.length ? `Last block ${ago(node.recentBlocks[0].time)}` : 'No blocks yet'
+    byId('mempool').textContent = node.mempoolTransactions.toLocaleString()
+    byId('mempool-sub').textContent = `${node.mempoolTransactions === 1 ? 'transaction' : 'transactions'}, ${bytes(node.mempoolBytes)}`
+    byId('peers').textContent = node.connections
+    byId('peers-sub').textContent = node.regtest
+      ? 'Regtest, no public peers'
+      : node.blocks < node.headers || node.initialBlockDownload ? 'Relay peers. Sync peers are not counted' : 'Relay peers'
+    byId('uptime').textContent = duration(node.uptime)
+    renderSync(node, status.network)
+    renderBlocks(node.recentBlocks)
+  }
+
+  async function refresh() {
+    try {
+      const response = await fetch('api/status')
+      const status = await response.json()
+      if (!response.ok) throw new Error(status.error)
+      render(status)
+    } catch (error) {
+      const banner = byId('banner')
+      byId('chain').textContent = 'page unavailable'
+      byId('chain').className = 'pill bad'
+      banner.hidden = false
+      banner.className = 'banner'
+      banner.textContent = error.message
+    }
+  }
+
+  async function switchNetwork(network) {
+    if (!lastStatus || network === lastStatus.network) return
+    const message = network === 'mainnet'
+      ? 'Switch rbitcoin to mainnet?\n\nThe node restarts and starts downloading the whole Bitcoin chain. That needs a lot of disk space and can take days. Your regtest chain is kept and comes back when you switch back.\n\nApps that use rbitcoin must be restarted afterwards.'
+      : 'Switch rbitcoin to regtest?\n\nThe node restarts on your private regtest chain. Mainnet data is kept on disk.\n\nApps that use rbitcoin must be restarted afterwards.'
+    if (!confirm(message)) return
+    busy = true
+    renderNetwork(lastStatus)
+    try {
+      const response = await fetch('api/network', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({network}),
+      })
+      const body = await response.json()
+      if (!response.ok) throw new Error(body.error)
+      switchedTo = network
+    } catch (error) {
+      alert(`Couldn't switch the network: ${error.message}`)
+    }
+    busy = false
+    await refresh()
+  }
+
+  async function mine(blocks, address) {
+    const result = byId('mine-result')
+    const buttons = [byId('mine-button'), ...document.querySelectorAll('[data-blocks]')]
+    for (const button of buttons) button.disabled = true
+    result.className = 'result'
+    result.textContent = 'Mining…'
+    try {
+      const response = await fetch('api/mine', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({blocks, address}),
+      })
+      const body = await response.json()
+      if (!response.ok) throw new Error(body.error)
+      result.className = 'result good'
+      result.textContent = `Mined ${body.mined} block${body.mined === 1 ? '' : 's'}. New tip ${body.tip}`
+    } catch (error) {
+      result.className = 'result bad'
+      result.textContent = error.message
+    }
+    await refresh()
+  }
+
+  for (const button of document.querySelectorAll('[data-network]')) {
+    button.addEventListener('click', () => switchNetwork(button.dataset.network))
+  }
+  byId('mine').addEventListener('submit', (event) => {
+    event.preventDefault()
+    mine(Number(byId('mine-blocks').value), byId('mine-address').value.trim())
+  })
+  for (const button of document.querySelectorAll('[data-blocks]')) {
+    button.addEventListener('click', () => mine(Number(button.dataset.blocks), byId('mine-address').value.trim()))
+  }
+
+  refresh()
+  setInterval(refresh, 5000)
+</script>
+</body>
+</html>

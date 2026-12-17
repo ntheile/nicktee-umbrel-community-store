@@ -1,0 +1,19 @@
+rbitcoin for Umbrel (community build)
+=====================================
+
+This image is a community build packaged for the Nicktee Umbrel community
+store. It is not an official rbitcoin release, and it is not made or endorsed
+by the rbitcoin project.
+
+rbitcoin (rbitcoin-node, rbitcoin-cli in /usr/local/bin)
+  rbitcoin's own release binaries, v0.10.2, from
+  https://github.com/rbitcoin-org/rbitcoin (commit
+  b4f5fa1e6d2a1824a049a64da9fa002ebb04ee12).
+  License: MIT or Apache-2.0, at your option. See LICENSE-MIT and
+  LICENSE-APACHE in this directory. The Rust crates built into the binaries
+  keep their own licenses.
+
+Supervisor and status page (/usr/local/bin/rbitcoin-umbrel, /opt/rbitcoin-ui)
+  From https://github.com/ntheile/nicktee-umbrel-community-store
+
+Python and the Alpine base image keep their own licenses.

@@ -1,0 +1,13 @@
+SocksPort 0.0.0.0:9050
+ControlPort 0.0.0.0:9051
+CookieAuthentication 1
+CookieAuthFileGroupReadable 1
+HashedControlPassword $APP_NICKTEE_BITCOIN_NODE_TOR_CONTROL_HASH
+
+# Bitcoin Core P2P Hidden Service
+HiddenServiceDir /data/app-$APP_ID-p2p
+HiddenServicePort $APP_NICKTEE_BITCOIN_NODE_P2P_PORT $APP_NICKTEE_BITCOIN_NODE_NODE_IP:$APP_NICKTEE_BITCOIN_NODE_TOR_PORT
+
+# Bitcoin Core RPC Hidden Service
+HiddenServiceDir /data/app-$APP_ID-rpc
+HiddenServicePort $APP_NICKTEE_BITCOIN_NODE_RPC_PORT $APP_NICKTEE_BITCOIN_NODE_NODE_IP:$APP_NICKTEE_BITCOIN_NODE_RPC_PORT

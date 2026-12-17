@@ -1,0 +1,24 @@
+Umbrel Bitcoin Node 1.5.0 with Bitcoin Core 29.6 (community build)
+==================================================================
+
+This image is a community build packaged for the Nicktee Umbrel community
+store. It is not an official Umbrel or Bitcoin Core release.
+
+Umbrel's Bitcoin Node app (/app)
+  https://github.com/getumbrel/umbrel-bitcoin, v1.5.0, with one change that
+  lists Bitcoin Core 29.6 as a version to choose from. The image is based on
+  Umbrel's own v1.5.0 image.
+  License: PolyForm Noncommercial License 1.0.0, see LICENSE-umbrel-bitcoin.md
+  in this directory. It may be used for noncommercial purposes only.
+
+Bitcoin Core (/opt/bitcoind)
+  v29.6 is Bitcoin Core 29.5 with fixes backported from later releases, built
+  from commit 43da5ba09ecdbbf2b97f7d0a6f898db189bf8c39. It starts with
+  -uacomment=nicktee. The other versions are the official releases Umbrel's
+  image ships.
+  License: MIT, see COPYING in this directory.
+  Libraries linked into v29.6 from Bitcoin Core's depends system keep their own
+  licenses: Boost (BSL-1.0), libevent (BSD-3-Clause), ZeroMQ (MPL-2.0),
+  SQLite (public domain) and Berkeley DB 4.8 (Sleepycat).
+
+Node.js, its packages and the Debian base image keep their own licenses.

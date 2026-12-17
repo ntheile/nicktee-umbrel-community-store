@@ -1,0 +1,43 @@
+manifestVersion: 1
+id: nicktee-pangolin
+category: networking
+name: Pangolin
+version: "1.28.3"
+icon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij48cmVjdCB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgcng9IjU2IiBmaWxsPSIjMWIxYjFmIi8+PHBhdGggZD0iTTQ4IDE1MGMwLTQ4IDM2LTg0IDgyLTg0IDQwIDAgNzIgMjggNzggNjYtMTgtMTQtNDAtMjAtNjAtMTYtMjYgNS00NiAyNi01MCA1Mi0yOC0yLTUwLTEwLTUwLTE4eiIgZmlsbD0iI2YzNjExNyIvPjxjaXJjbGUgY3g9IjE3MCIgY3k9IjExOCIgcj0iOSIgZmlsbD0iIzFiMWIxZiIvPjwvc3ZnPgo="
+tagline: Self-hosted tunnelled reverse proxy with sign-in, on your own domain
+description: >-
+  Pangolin is a self-hosted alternative to Cloudflare Tunnel. Site connectors on other machines make an outgoing WireGuard tunnel to it, and Pangolin publishes the apps behind them on your own domain, with sign-in in front of every one. It can also forward raw TCP ports, such as Bitcoin and Lightning peer connections.
+
+
+  This app runs the Pangolin Community Edition server with Gerbil, which ends the WireGuard tunnels, and Traefik, which serves HTTPS. It is a community build packaged by Nicktee, not an official release from the Pangolin developers.
+
+
+  Pangolin is normally installed on a VPS with a public IP address. Running it on an Umbrel means the internet must reach your Umbrel instead:
+
+  - point pangolin.<your domain> and *.<your domain> at your public IP address (this can't work behind CGNAT)
+
+  - forward TCP 443 to port 48443 on your Umbrel (dashboard, resources and Let's Encrypt)
+
+  - forward UDP 48820 and 48821 to the same ports on your Umbrel (WireGuard tunnels and clients)
+
+  - optionally forward TCP 8333 to 48833 and TCP 9735 to 49736 for raw TCP resources on those ports
+
+
+  Getting started: open the app and enter your base domain, then choose Let's Encrypt (needs an email address and the ports above) or self-signed certificates (for a local network or testing; nothing is requested from the internet). Restart the app from the Umbrel home screen to apply the settings, then create the admin account with the one-time setup token shown on the app's page. Settings are kept in the app's data folder; any later change also needs a restart.
+
+
+  To connect an Umbrel to a Pangolin server, install Pangolin Site.
+releaseNotes: >-
+  First release in the Nicktee community store: Pangolin 1.28.3, Gerbil 1.6.1 and Traefik 3.7.22, with the domain and certificates set on the app's page.
+developer: Fossorial
+website: https://pangolin.net
+dependencies: []
+repo: https://github.com/fosrl/pangolin
+support: https://github.com/fosrl/pangolin/issues
+port: 2155
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: Nicktee
+submission: https://github.com/ntheile/nicktee-umbrel-community-store

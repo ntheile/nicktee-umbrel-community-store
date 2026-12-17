@@ -1,0 +1,22 @@
+#!/bin/sh
+# The saved settings without the secret, whether the tunnel is up, and the end
+# of the connector's log with the secret masked
+CONF=/data/site.conf
+json_string() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk 'BEGIN{ORS="\\n"} {print}' | sed 's/\\n$//'; }
+saved() { sed -n "s/^$1='\([A-Za-z0-9:/.-]*\)'\$/\1/p" "${CONF}" 2> /dev/null | head -n 1; }
+
+configured=false; [ -s "${CONF}" ] && configured=true
+site_id="$(saved SITE_ID)"
+endpoint="$(saved PANGOLIN_ENDPOINT)"
+server_ip="$(saved SERVER_IP)"
+secret="$(saved SITE_SECRET)"
+connected=false; [ -f /data/run/healthy ] && connected=true
+has_ca=false; [ -s /data/ca.crt ] && has_ca=true
+log="$(tail -n 60 /data/run/site.log 2> /dev/null | sed 's/\x1b\[[0-9;]*m//g' | grep -v -E '^[[:space:]]*$|^[[:space:]]*[╭│╰]' | tr '\t' ' ' | tr -d '\000-\011\013-\037' | tail -n 30)"
+# The secret is letters and numbers only, so it is safe in a sed pattern
+[ -n "${secret}" ] && log="$(printf '%s' "${log}" | sed "s/${secret}/[secret]/g")"
+
+printf 'Content-Type: application/json\r\nCache-Control: no-store\r\n\r\n'
+printf '{"configured":%s,"connected":%s,"hasCa":%s,"siteId":"%s","endpoint":"%s","serverIp":"%s","log":"%s"}\n' \
+	"${configured}" "${connected}" "${has_ca}" "$(json_string "${site_id}")" "$(json_string "${endpoint}")" \
+	"$(json_string "${server_ip}")" "$(json_string "${log}")"

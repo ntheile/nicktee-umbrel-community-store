@@ -1,0 +1,32 @@
+manifestVersion: 1
+id: nicktee-pangolin-site
+category: networking
+name: Pangolin Site
+version: "0.24.3"
+icon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij48cmVjdCB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgcng9IjU2IiBmaWxsPSIjZjM2MTE3Ii8+PHBhdGggZD0iTTQ4IDE1MGMwLTQ4IDM2LTg0IDgyLTg0IDQwIDAgNzIgMjggNzggNjYtMTgtMTQtNDAtMjAtNjAtMTYtMjYgNS00NiAyNi01MCA1Mi0yOC0yLTUwLTEwLTUwLTE4eiIgZmlsbD0iIzFiMWIxZiIvPjxjaXJjbGUgY3g9IjE3MCIgY3k9IjExOCIgcj0iOSIgZmlsbD0iI2YzNjExNyIvPjwvc3ZnPgo="
+tagline: Connect your Umbrel to your own Pangolin server
+description: >-
+  Pangolin Site connects your Umbrel to a Pangolin server you run yourself, usually on a VPS. Once connected, Pangolin can publish apps from your Umbrel on your own domain, with sign-in in front of them, and forward TCP ports to them, without opening any ports on your home network.
+
+
+  This is the Pangolin site connector (pangolin-cli 0.24.3, also known as Newt) with a settings page. It is a community build packaged by Nicktee, not an official release from the Pangolin developers.
+
+
+  Getting started: add a site in your Pangolin dashboard, then paste its endpoint, ID and secret into this app. The connector makes an outgoing WireGuard tunnel to the server and keeps it up. Then add resources in the dashboard whose targets are apps on Umbrel's app network. The secret is kept in the app's data folder, readable only by root, and is never shown again.
+
+
+  This app only carries traffic coming in through your Pangolin server. Connections your apps make to the internet still leave from your own network.
+releaseNotes: >-
+  First release in the Nicktee community store.
+developer: Fossorial
+website: https://pangolin.net
+dependencies: []
+repo: https://github.com/fosrl/cli
+support: https://github.com/fosrl/cli/issues
+port: 2156
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: Nicktee
+submission: https://github.com/ntheile/nicktee-umbrel-community-store

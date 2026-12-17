@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pangolin</title>
+<link rel="icon" href="icon.svg">
+<style>
+	:root { color-scheme: dark; --bg: #121214; --card: #1c1c20; --line: #2c2c33; --text: #ececf1; --dim: #9a9aa6; --accent: #f36117; --ok: #3ecf8e; --warn: #f5b942; }
+	* { box-sizing: border-box; }
+	body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+	main { max-width: 760px; margin: 0 auto; padding: 40px 20px 64px; }
+	h1 { font-size: 24px; margin: 0 0 4px; display: flex; gap: 12px; align-items: center; }
+	h1 img { width: 36px; height: 36px; }
+	h2 { font-size: 16px; margin: 0 0 12px; }
+	p, li { color: var(--dim); }
+	p { margin: 0 0 12px; }
+	ul, ol { margin: 0 0 12px; padding-left: 20px; }
+	strong { color: var(--text); }
+	.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-top: 16px; }
+	.notice { border-color: var(--warn); }
+	.notice h2 { color: var(--warn); }
+	.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+	code, .value { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: #101012; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; overflow-wrap: anywhere; color: var(--text); }
+	.value { padding: 8px 10px; border-radius: 8px; flex: 1 1 260px; }
+	label { display: block; font-weight: 600; margin: 14px 0 4px; }
+	label small, .choice small { font-weight: 400; color: var(--dim); }
+	input[type=text], input[type=email] { width: 100%; font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); background: #101012; border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; }
+	.choice { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; margin: 8px 0; cursor: pointer; }
+	.choice input { margin-top: 5px; }
+	.choice span { display: block; }
+	.choice span small + small { display: block; margin-top: 2px; }
+	button, a.button { font: inherit; font-weight: 600; color: #fff; background: var(--accent); border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; text-decoration: none; white-space: nowrap; display: inline-block; }
+	button.quiet, a.quiet { background: transparent; color: var(--text); border: 1px solid var(--line); }
+	.actions { display: flex; gap: 10px; align-items: center; margin-top: 18px; flex-wrap: wrap; }
+	#message { color: var(--dim); }
+	#message.error { color: #ff7a7a; }
+	table { width: 100%; border-collapse: collapse; margin: 0 0 12px; font-size: 14px; }
+	th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+	th { color: var(--dim); font-weight: 600; }
+	dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 12px; }
+	dt { color: var(--dim); } dd { margin: 0; overflow-wrap: anywhere; }
+	.state { display: inline-block; font-size: 13px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); }
+	.state.ok { color: var(--ok); border-color: var(--ok); }
+	.state.warn { color: var(--warn); border-color: var(--warn); }
+	[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+	<h1><img src="icon.svg" alt="">Pangolin</h1>
+	<p>Self-hosted tunnelled reverse proxy. <span class="state" id="state">Checking…</span></p>
+
+	<section class="card notice" id="restart" hidden>
+		<h2>Restart Pangolin to apply your settings</h2>
+		<p>Your settings are saved, but Pangolin only reads them when it starts. On the Umbrel home screen, right-click (or long-press) the Pangolin icon and choose <strong>Restart</strong>. Then come back to this page.</p>
+	</section>
+
+	<form class="card" id="form">
+		<h2>1. Domain and certificates</h2>
+		<p>Pangolin serves its dashboard at <code>pangolin.<span class="domain">your-domain</span></code> and each resource at <code>&lt;name&gt;.<span class="domain">your-domain</span></code>. Set this before creating the admin account. Changes take effect after you restart the app from the Umbrel home screen.</p>
+
+		<label for="baseDomain">Base domain <small>a domain or subdomain you control, for example example.com</small></label>
+		<input type="text" id="baseDomain" name="baseDomain" placeholder="example.com" required autocomplete="off" spellcheck="false">
+
+		<label>Certificates</label>
+		<label class="choice"><input type="radio" name="certificates" value="letsencrypt" checked>
+			<span>Let's Encrypt <small>(recommended)</small><small>Free, trusted certificates for the dashboard and every resource. Needs the DNS records and the HTTPS port forward below, so Let's Encrypt can reach this Umbrel from the internet.</small></span></label>
+		<label class="choice"><input type="radio" name="certificates" value="selfsigned">
+			<span>Self-signed <small>(local network or testing)</small><small>The app creates its own certificate authority. Browsers warn until you install it, and site connectors need it too. Nothing is requested from the internet.</small></span></label>
+
+		<div id="email-field">
+			<label for="acmeEmail">Email for Let's Encrypt <small>used only for certificate expiry notices</small></label>
+			<input type="email" id="acmeEmail" name="acmeEmail" placeholder="you@example.com" autocomplete="off">
+		</div>
+
+		<div class="actions">
+			<button type="submit">Save</button>
+			<span id="message"></span>
+		</div>
+		<p style="margin-top:14px" id="applied"></p>
+	</form>
+
+	<section class="card">
+		<h2>2. DNS and port forwarding</h2>
+		<p>Pangolin is usually installed on a VPS with a public IP address. On an Umbrel at home, the internet has to reach this Umbrel instead:</p>
+		<ul>
+			<li>At your DNS provider, point <code>pangolin.<span class="domain">your-domain</span></code> and <code>*.<span class="domain">your-domain</span></code> at your public IP address (A records). Behind CGNAT this can't work; use a VPS instead.</li>
+			<li>On your router, forward these ports to this Umbrel:</li>
+		</ul>
+		<table>
+			<thead><tr><th>From the internet</th><th>To this Umbrel</th><th>For</th></tr></thead>
+			<tbody>
+				<tr><td>443/TCP</td><td><span class="port-https">48443</span>/TCP</td><td>Dashboard, resources and Let's Encrypt. Must be 443 outside.</td></tr>
+				<tr><td><span class="port-wg">48820</span>/UDP</td><td><span class="port-wg">48820</span>/UDP</td><td>WireGuard tunnels from site connectors</td></tr>
+				<tr><td><span class="port-wgc">48821</span>/UDP</td><td><span class="port-wgc">48821</span>/UDP</td><td>Pangolin clients (only if you use them)</td></tr>
+				<tr><td>8333/TCP</td><td><span class="port-btc">48833</span>/TCP</td><td>Optional: a raw TCP resource on port 8333 (Bitcoin peers)</td></tr>
+				<tr><td>9735/TCP</td><td><span class="port-ln">49736</span>/TCP</td><td>Optional: a raw TCP resource on port 9735 (Lightning peers)</td></tr>
+			</tbody>
+		</table>
+		<p>The two UDP ports must keep the same number outside, because Pangolin tells connectors to use them. Raw TCP resources can only use ports 8333 and 9735.</p>
+	</section>
+
+	<section class="card" id="setup" hidden>
+		<h2>3. Create the admin account</h2>
+		<p>No admin account exists yet. Open the setup page and enter this one-time token to create it.</p>
+		<div class="row">
+			<span class="value" id="token">…</span>
+			<button class="quiet" id="copy" type="button">Copy</button>
+			<a class="button" id="open-setup" target="_blank" rel="noreferrer">Open setup page</a>
+		</div>
+	</section>
+
+	<section class="card" id="dashboard" hidden>
+		<h2>Dashboard</h2>
+		<p>Pangolin's dashboard is served on its own domain over HTTPS, not through this page.</p>
+		<div class="row">
+			<span class="value" id="dashboard-url">…</span>
+			<a class="button" id="open" target="_blank" rel="noreferrer">Open dashboard</a>
+		</div>
+	</section>
+
+	<section class="card" id="ca" hidden>
+		<h2>Certificate authority</h2>
+		<p>This server signs its own certificates. Install this certificate authority on the devices that use the dashboard, and paste it into each site connector.</p>
+		<a class="button quiet" href="ca.crt">Download certificate authority</a>
+	</section>
+
+	<section class="card" id="local" hidden>
+		<h2>Connecting Pangolin Site on this Umbrel</h2>
+		<p>A site connector on the same Umbrel can't always reach the server through your public IP address. In the Pangolin Site app, use these values with the site's ID and secret:</p>
+		<dl>
+			<dt>Endpoint</dt><dd><code id="local-endpoint">…</code></dd>
+			<dt>Server address</dt><dd><code>10.21.0.1</code> (this Umbrel, as apps see it)</dd>
+			<dt>Certificate authority</dt><dd id="local-ca">…</dd>
+		</dl>
+	</section>
+</main>
+<script>
+	const $ = (id) => document.getElementById(id)
+	let filled = false
+	let status
+
+	function setAll(selector, text) {
+		for (const element of document.querySelectorAll(selector)) element.textContent = text
+	}
+
+	function mode() {
+		return document.querySelector('input[name=certificates]:checked').value
+	}
+
+	function showEmail() {
+		$('email-field').hidden = mode() !== 'letsencrypt'
+	}
+
+	const MODE_NAMES = {letsencrypt: "Let's Encrypt", selfsigned: 'self-signed'}
+
+	function render() {
+		const applied = status.applied
+		const state = $('state')
+		if (!status.ready) {
+			state.textContent = 'Starting'
+			state.className = 'state'
+		} else if (!status.configured) {
+			state.textContent = status.restartNeeded ? 'Restart to apply settings' : 'Set a domain to begin'
+			state.className = 'state warn'
+		} else {
+			state.textContent = status.restartNeeded ? 'Restart to apply settings' : 'Running'
+			state.className = status.restartNeeded ? 'state warn' : 'state ok'
+		}
+		$('restart').hidden = !status.restartNeeded
+
+		const domain = applied.baseDomain || status.saved.baseDomain || 'your-domain'
+		setAll('.domain', domain)
+		setAll('.port-https', status.ports.https)
+		setAll('.port-wg', status.ports.wireguard)
+		setAll('.port-wgc', status.ports.wireguardClients)
+		setAll('.port-btc', status.ports.bitcoin)
+		setAll('.port-ln', status.ports.lightning)
+
+		$('applied').textContent = status.configured
+			? `Running with ${applied.baseDomain} and ${MODE_NAMES[applied.certificates]} certificates.`
+			: 'Pangolin is waiting for a base domain. Until then its dashboard is not reachable.'
+
+		$('dashboard').hidden = !status.configured
+		if (status.configured) {
+			$('dashboard-url').textContent = status.dashboardUrl
+			$('open').href = status.dashboardUrl
+			$('open-setup').href = status.setupUrl
+			$('local-endpoint').textContent = `https://pangolin.${applied.baseDomain}:${status.ports.https}`
+		}
+		$('setup').hidden = !status.setupToken
+		if (status.setupToken) $('token').textContent = status.setupToken
+		const selfsigned = applied.certificates === 'selfsigned'
+		$('ca').hidden = !(selfsigned && status.hasCa)
+		$('local').hidden = !status.configured
+		$('local-ca').textContent = selfsigned ? 'Paste the certificate authority from this page' : 'Not needed with Let\'s Encrypt'
+
+		if (!filled) {
+			const saved = status.saved.baseDomain ? status.saved : applied
+			$('baseDomain').value = saved.baseDomain || ''
+			$('acmeEmail').value = saved.acmeEmail || ''
+			if (saved.certificates) document.querySelector(`input[name=certificates][value=${saved.certificates}]`).checked = true
+			showEmail()
+			filled = true
+		}
+	}
+
+	async function refresh() {
+		try {
+			status = await (await fetch('api/status', {cache: 'no-store'})).json()
+		} catch {
+			$('state').textContent = 'Not responding'
+			$('state').className = 'state'
+			return
+		}
+		render()
+	}
+
+	for (const radio of document.querySelectorAll('input[name=certificates]')) radio.addEventListener('change', showEmail)
+
+	$('form').addEventListener('submit', async (event) => {
+		event.preventDefault()
+		$('message').className = ''
+		try {
+			const response = await fetch('api/settings', {
+				method: 'POST',
+				headers: {'content-type': 'application/json', 'x-pangolin-settings': '1'},
+				body: JSON.stringify({baseDomain: $('baseDomain').value, certificates: mode(), acmeEmail: $('acmeEmail').value}),
+			})
+			const body = await response.json()
+			if (!response.ok) throw new Error(body.error || 'Saving failed')
+			status = body
+			$('message').textContent = status.restartNeeded ? 'Saved. Restart the app to apply.' : 'Saved. Nothing changed.'
+			render()
+		} catch (error) {
+			$('message').className = 'error'
+			$('message').textContent = error.message
+		}
+	})
+
+	$('copy').addEventListener('click', async () => {
+		await navigator.clipboard.writeText($('token').textContent)
+		$('copy').textContent = 'Copied'
+		setTimeout(() => ($('copy').textContent = 'Copy'), 1500)
+	})
+
+	refresh()
+	setInterval(refresh, 5000)
+</script>
+</body>
+</html>

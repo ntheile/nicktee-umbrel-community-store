@@ -1,0 +1,60 @@
+#!/bin/sh
+# Saves the connector settings posted by the app page. Every value is checked
+# against a strict pattern before it is written.
+fail() { printf 'Status: 400 Bad Request\r\nContent-Type: text/plain\r\n\r\n%s\n' "$1"; exit 0; }
+
+[ "${REQUEST_METHOD:-}" = "POST" ] || fail "POST only"
+# A custom header can't be sent by another site's form, and a script on another
+# origin would need a CORS preflight this server never answers, so only this
+# page can change the settings
+[ "${HTTP_X_PANGOLIN_SITE:-}" = "1" ] || fail "Missing request header"
+length="${CONTENT_LENGTH:-0}"
+case "${length}" in '' | *[!0-9]*) fail "Bad request" ;; esac
+[ "${length}" -le 16384 ] || fail "Request too large"
+
+body="$(head -c "${length}")"
+field() { printf '%s' "${body}" | tr '&' '\n' | sed -n "s/^$1=//p" | head -n 1 | tr '+' ' ' | { read -r value || true; busybox-extras httpd -d "${value:-}"; }; }
+saved() { sed -n "s/^$1='\([A-Za-z0-9:/.-]*\)'\$/\1/p" /data/site.conf 2> /dev/null | head -n 1; }
+
+action="$(field action)"
+if [ "${action}" = "clear" ]; then
+	rm -f /data/site.conf /data/ca.crt
+	printf 'Content-Type: text/plain\r\n\r\ncleared\n'
+	exit 0
+fi
+
+site_id="$(field siteId)"
+secret="$(field secret)"
+endpoint="$(field endpoint | sed 's|/*$||')"
+server_ip="$(field serverIp)"
+ca="$(field ca | tr -d '\r')"
+
+echo "${site_id}" | grep -Eq '^[A-Za-z0-9]{6,64}$' || fail "The site ID should be letters and numbers only"
+echo "${endpoint}" | grep -Eq '^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?$' || fail "The endpoint should look like https://pangolin.example.com"
+[ -z "${server_ip}" ] || echo "${server_ip}" | grep -Eq '^(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])(\.(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])){3}$' \
+	|| fail "The server address should be an IPv4 address"
+
+# An empty secret keeps the saved one, so the page never has to show it
+[ -n "${secret}" ] || secret="$(saved SITE_SECRET)"
+echo "${secret}" | grep -Eq '^[A-Za-z0-9]{16,128}$' || fail "The secret should be letters and numbers only"
+
+if [ -n "${ca}" ]; then
+	printf '%s\n' "${ca}" | head -n 1 | grep -qx -- '-----BEGIN CERTIFICATE-----' \
+		&& printf '%s\n' "${ca}" | grep -qx -- '-----END CERTIFICATE-----' \
+		&& ! printf '%s\n' "${ca}" | grep -q 'PRIVATE KEY' \
+		|| fail "The certificate authority should be a PEM certificate"
+	printf '%s\n' "${ca}" > /data/ca.crt.tmp && mv /data/ca.crt.tmp /data/ca.crt
+elif [ "$(field removeCa)" = "1" ]; then
+	rm -f /data/ca.crt
+fi
+
+umask 077
+cat > /data/site.conf.tmp << CONF
+SITE_ID='${site_id}'
+SITE_SECRET='${secret}'
+PANGOLIN_ENDPOINT='${endpoint}'
+SERVER_IP='${server_ip}'
+CONF
+mv /data/site.conf.tmp /data/site.conf
+
+printf 'Content-Type: text/plain\r\n\r\nsaved\n'

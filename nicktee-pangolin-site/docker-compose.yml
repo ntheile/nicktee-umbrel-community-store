@@ -1,0 +1,37 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: $APP_NICKTEE_PANGOLIN_SITE_PAGE_IP
+      APP_PORT: 8080
+
+  # The settings page. It writes the site credentials to the data folder and
+  # holds no tunnel itself.
+  page:
+    image: ghcr.io/ntheile/nicktee-pangolin-site:0.24.3-1
+    restart: unless-stopped
+    stop_grace_period: 1s
+    entrypoint: ["busybox-extras", "httpd", "-f", "-p", "8080", "-h", "/opt/umbrel/www"]
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+    networks:
+      default:
+        ipv4_address: $APP_NICKTEE_PANGOLIN_SITE_PAGE_IP
+
+  # The site connector. It only makes outgoing connections, so no ports are
+  # published. It sits on Umbrel's app network, where it can reach every app
+  # and the device itself.
+  connector:
+    image: ghcr.io/ntheile/nicktee-pangolin-site:0.24.3-1
+    restart: unless-stopped
+    stop_grace_period: 5s
+    entrypoint: ["/opt/umbrel/run.sh"]
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "${APP_DOMAIN}:host-gateway"
+    networks:
+      default:
+        ipv4_address: $APP_NICKTEE_PANGOLIN_SITE_CONNECTOR_IP

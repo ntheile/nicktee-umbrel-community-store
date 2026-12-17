@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pangolin Site</title>
+<link rel="icon" href="icon.svg">
+<style>
+	:root { color-scheme: dark; --bg: #121214; --card: #1c1c20; --line: #2c2c33; --text: #ececf1; --dim: #9a9aa6; --accent: #f36117; --ok: #3ecf8e; }
+	* { box-sizing: border-box; }
+	body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+	main { max-width: 720px; margin: 0 auto; padding: 40px 20px 64px; }
+	h1 { font-size: 24px; margin: 0 0 4px; display: flex; gap: 12px; align-items: center; }
+	h1 img { width: 36px; height: 36px; }
+	h2 { font-size: 15px; margin: 0 0 12px; }
+	p { margin: 0 0 12px; color: var(--dim); }
+	strong { color: var(--text); }
+	code { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); background: #101012; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+	.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-top: 16px; }
+	label { display: block; font-weight: 600; margin: 14px 0 4px; }
+	label small { font-weight: 400; color: var(--dim); }
+	input, textarea { width: 100%; font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); background: #101012; border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; }
+	textarea { min-height: 96px; resize: vertical; }
+	details { margin-top: 14px; } summary { cursor: pointer; color: var(--dim); }
+	.actions { display: flex; gap: 10px; align-items: center; margin-top: 18px; flex-wrap: wrap; }
+	button { font: inherit; font-weight: 600; color: #fff; background: var(--accent); border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; }
+	button.quiet { background: transparent; color: var(--text); border: 1px solid var(--line); }
+	.state { display: inline-block; font-size: 13px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); }
+	.state.ok { color: var(--ok); border-color: var(--ok); }
+	#message { color: var(--dim); }
+	pre { margin: 0; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--dim); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; }
+</style>
+</head>
+<body>
+<main>
+	<h1><img src="icon.svg" alt="">Pangolin Site</h1>
+	<p>Connects this Umbrel to a Pangolin server. <span class="state" id="state">Checking…</span></p>
+
+	<form class="card" id="form">
+		<h2>Site credentials</h2>
+		<p>In your Pangolin dashboard, add a site of type <strong>Newt</strong>, then copy its endpoint, ID and secret here. The secret is stored in this app's data folder and never shown again.</p>
+
+		<label for="endpoint">Endpoint <small>the address of your Pangolin dashboard</small></label>
+		<input id="endpoint" name="endpoint" placeholder="https://pangolin.example.com" required autocomplete="off">
+
+		<label for="siteId">Site ID</label>
+		<input id="siteId" name="siteId" required autocomplete="off">
+
+		<label for="secret">Secret <small id="secret-hint"></small></label>
+		<input id="secret" name="secret" type="password" autocomplete="off">
+
+		<details id="advanced">
+			<summary>Server on this Umbrel or on a private network</summary>
+			<p>For the Pangolin app on this same Umbrel, use the endpoint and server address shown on that app's page (server address <code>10.21.0.1</code>, endpoint with port <code>48443</code>).</p>
+			<label for="serverIp">Server address <small>only if the endpoint's name doesn't lead to the server from here</small></label>
+			<input id="serverIp" name="serverIp" placeholder="10.21.0.1" autocomplete="off">
+			<label for="ca">Certificate authority <small id="ca-hint">only if the server signs its own certificate</small></label>
+			<textarea id="ca" name="ca" placeholder="-----BEGIN CERTIFICATE-----" spellcheck="false"></textarea>
+		</details>
+
+		<div class="actions">
+			<button type="submit">Save and connect</button>
+			<button type="button" class="quiet" id="clear">Disconnect and forget</button>
+			<span id="message"></span>
+		</div>
+	</form>
+
+	<section class="card">
+		<h2>Connector log</h2>
+		<pre id="log">…</pre>
+	</section>
+
+	<section class="card">
+		<h2>Publishing apps</h2>
+		<p>In the Pangolin dashboard, add a resource on this site and set its target to an app's address and port on Umbrel's app network, for example <code>10.21.21.26</code> port <code>3006</code> for Mempool. The connector sits on that network, so it reaches apps directly and Pangolin's sign-in protects them.</p>
+	</section>
+</main>
+<script>
+	const $ = (id) => document.getElementById(id)
+	let filled = false
+
+	async function refresh() {
+		let status
+		try {
+			status = await (await fetch('cgi-bin/status', {cache: 'no-store'})).json()
+		} catch {
+			$('state').textContent = 'Not responding'
+			$('state').className = 'state'
+			return
+		}
+		$('state').textContent = status.connected ? 'Connected' : status.configured ? 'Connecting…' : 'Not set up'
+		$('state').className = status.connected ? 'state ok' : 'state'
+		$('log').textContent = status.log || 'No output yet'
+		$('secret-hint').textContent = status.configured ? 'saved, leave empty to keep it' : ''
+		$('ca-hint').textContent = status.hasCa ? 'one is saved, paste another to replace it' : "only if the server signs its own certificate"
+		if (!filled) {
+			$('endpoint').value = status.endpoint
+			$('siteId').value = status.siteId
+			$('serverIp').value = status.serverIp
+			$('advanced').open = Boolean(status.serverIp || status.hasCa)
+			filled = true
+		}
+	}
+
+	async function post(fields) {
+		const response = await fetch('cgi-bin/save', {
+			method: 'POST',
+			headers: {'content-type': 'application/x-www-form-urlencoded', 'x-pangolin-site': '1'},
+			body: new URLSearchParams(fields),
+		})
+		const text = (await response.text()).trim()
+		if (!response.ok) throw new Error(text)
+	}
+
+	$('form').addEventListener('submit', async (event) => {
+		event.preventDefault()
+		try {
+			await post(Object.fromEntries(new FormData($('form'))))
+			$('message').textContent = 'Saved. Connecting…'
+			$('secret').value = ''
+			$('ca').value = ''
+		} catch (error) {
+			$('message').textContent = error.message
+		}
+		refresh()
+	})
+
+	$('clear').addEventListener('click', async () => {
+		await post({action: 'clear'})
+		filled = false
+		$('message').textContent = 'Disconnected'
+		refresh()
+	})
+
+	refresh()
+	setInterval(refresh, 3000)
+</script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: $APP_NICKTEE_PANGOLIN_PAGE_IP
+      APP_PORT: 8080
+
+  # Runs before every start: writes Pangolin's and Traefik's configuration from
+  # the settings saved on the app page and makes the certificates
+  init:
+    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.28.3-1
+    restart: "no"
+    network_mode: none
+    entrypoint: ["sh", "/opt/umbrel/init.sh"]
+    volumes:
+      - ${APP_DATA_DIR}/data/config:/data/config
+      - ${APP_DATA_DIR}/data/settings:/settings:ro
+    environment:
+      WG_PORT: $APP_NICKTEE_PANGOLIN_WG_PORT
+      WG_CLIENTS_PORT: $APP_NICKTEE_PANGOLIN_WG_CLIENTS_PORT
+
+  # Pangolin, Gerbil and Traefik share a private network. Their internal APIs
+  # (Pangolin's on 3001, Gerbil's on 3004) take no credentials, so they are kept
+  # off Umbrel's app network, where every other app could reach them.
+  pangolin:
+    image: fosrl/pangolin:1.28.3@sha256:4c584321065bf8b3be177a30592f91e28e088c50ea5b2e3649438c463a13edc3
+    restart: unless-stopped
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    volumes:
+      - ${APP_DATA_DIR}/data/config:/app/config
+    environment:
+      SERVER_SECRET: $APP_SEED
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/api/v1/"]
+      interval: "10s"
+      timeout: "10s"
+      retries: 15
+    networks:
+      pangolin:
+        aliases:
+          - pangolin
+
+  # Ends the WireGuard tunnels. Traefik shares its network namespace, so the
+  # HTTPS and raw TCP ports are published here too.
+  gerbil:
+    image: fosrl/gerbil:1.6.1@sha256:03f61662b13d711e2c5f54238deaafe898a718d72dcec38cf0041ad4b932d9d2
+    restart: unless-stopped
+    depends_on:
+      pangolin:
+        condition: service_healthy
+    command:
+      - --reachableAt=http://gerbil:3004
+      - --generateAndSaveKeyTo=/var/config/key
+      - --remoteConfig=http://pangolin:3001/api/v1/
+    volumes:
+      - ${APP_DATA_DIR}/data/config:/var/config
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    ports:
+      - "${APP_NICKTEE_PANGOLIN_HTTPS_PORT}:443"
+      # Gerbil listens on the same port numbers inside, because Pangolin tells
+      # connectors which port to use
+      - "${APP_NICKTEE_PANGOLIN_WG_PORT}:${APP_NICKTEE_PANGOLIN_WG_PORT}/udp"
+      - "${APP_NICKTEE_PANGOLIN_WG_CLIENTS_PORT}:${APP_NICKTEE_PANGOLIN_WG_CLIENTS_PORT}/udp"
+      # Raw TCP resources on ports 8333 (Bitcoin peers) and 9735 (Lightning
+      # peers). The Bitcoin and Lightning apps own those ports on the device.
+      - "${APP_NICKTEE_PANGOLIN_BITCOIN_P2P_PORT}:8333"
+      - "${APP_NICKTEE_PANGOLIN_LIGHTNING_P2P_PORT}:9735"
+    networks:
+      pangolin:
+        aliases:
+          - gerbil
+
+  traefik:
+    image: traefik:v3.7.22@sha256:bf60d74737622fa3afae634d6d438eb3504befd8c31ea0d89728455e66f57cc2
+    restart: unless-stopped
+    network_mode: service:gerbil
+    depends_on:
+      pangolin:
+        condition: service_healthy
+    command:
+      - --configFile=/etc/traefik/traefik_config.yml
+    volumes:
+      - ${APP_DATA_DIR}/data/config/traefik:/etc/traefik:ro
+      - ${APP_DATA_DIR}/data/config/letsencrypt:/letsencrypt
+
+  # The app page: domain and certificate settings, dashboard address, setup
+  # token and certificate authority. It reads Pangolin's data and writes only
+  # the settings file.
+  page:
+    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.28.3-1
+    restart: unless-stopped
+    stop_grace_period: 1s
+    entrypoint: ["node", "/opt/umbrel/page/server.js"]
+    volumes:
+      - ${APP_DATA_DIR}/data/config:/config:ro
+      - ${APP_DATA_DIR}/data/settings:/settings
+    environment:
+      HTTPS_PORT: $APP_NICKTEE_PANGOLIN_HTTPS_PORT
+      WG_PORT: $APP_NICKTEE_PANGOLIN_WG_PORT
+      WG_CLIENTS_PORT: $APP_NICKTEE_PANGOLIN_WG_CLIENTS_PORT
+      BITCOIN_P2P_PORT: $APP_NICKTEE_PANGOLIN_BITCOIN_P2P_PORT
+      LIGHTNING_P2P_PORT: $APP_NICKTEE_PANGOLIN_LIGHTNING_P2P_PORT
+    networks:
+      default:
+        ipv4_address: $APP_NICKTEE_PANGOLIN_PAGE_IP
+
+networks:
+  pangolin: {}

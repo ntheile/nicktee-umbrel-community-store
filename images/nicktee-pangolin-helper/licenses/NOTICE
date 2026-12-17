@@ -1,0 +1,14 @@
+Pangolin helper for Umbrel (community build)
+============================================
+
+This image is a community build packaged for the Nicktee Umbrel community
+store. It is not an official Pangolin release.
+
+Pangolin Community Edition
+  Fossorial's published image fosrl/pangolin:1.28.3, unchanged, which this
+  image is built on. Source: https://github.com/fosrl/pangolin at tag 1.28.3.
+  License: AGPL-3.0, see LICENSE-pangolin in this directory. Its third-party
+  components keep their own licenses.
+
+Configuration script and app page (/opt/umbrel)
+  From https://github.com/ntheile/nicktee-umbrel-community-store

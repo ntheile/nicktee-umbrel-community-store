@@ -1,0 +1,21 @@
+Pangolin Site for Umbrel (community build)
+==========================================
+
+This image is a community build packaged for the Nicktee Umbrel community
+store. It is not an official Pangolin release.
+
+Pangolin site connector (pangolin-cli)
+  Fossorial's published image fosrl/pangolin-cli:0.24.3, unchanged, which this
+  image is built on. Source: https://github.com/fosrl/cli at tag 0.24.3.
+  License: AGPL-3.0, see LICENSE-pangolin-cli in this directory. Its
+  third-party components keep their own licenses.
+
+BusyBox (/bin/busybox-extras)
+  The busybox-extras binary from Alpine Linux 3.23's signed package, unchanged.
+  Source: https://busybox.net/downloads/ for the BusyBox release it reports,
+  with Alpine's build files at https://gitlab.alpinelinux.org/alpine/aports
+  (branch 3.23-stable, main/busybox).
+  License: GPL-2.0, see GPL-2.0 in this directory.
+
+Settings page and start-up script (/opt/umbrel)
+  From https://github.com/ntheile/nicktee-umbrel-community-store

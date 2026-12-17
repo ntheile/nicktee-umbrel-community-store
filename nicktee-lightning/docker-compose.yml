@@ -1,0 +1,78 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: nicktee-lightning_app_1
+      APP_PORT: 3006
+
+  app:
+    image: getumbrel/umbrel-lightning:v1.3.4@sha256:cef659a44a9b9c7d05fe27802ea31a58f7eb38232924e9c11cc06f6562030072
+    restart: on-failure
+    volumes:
+      - "${APP_NICKTEE_LIGHTNING_NODE_DATA_DIR}:/data/.lnd"
+      - "${APP_NICKTEE_LIGHTNING_WEB_DATA_DIR}:/data"
+    environment:
+      PORT: "3006"
+      TOR_PROXY_IP: "${TOR_PROXY_IP}"
+      TOR_PROXY_PORT: "${TOR_PROXY_PORT}"
+      BITCOIN_HOST: "${APP_BITCOIN_NODE_IP}"
+      RPC_PORT: "${APP_BITCOIN_RPC_PORT}"
+      RPC_USER: "${APP_BITCOIN_RPC_USER}"
+      RPC_PASSWORD: "${APP_BITCOIN_RPC_PASS}"
+      LND_NETWORK: "${APP_BITCOIN_NETWORK}"
+      LND_HOST: "${APP_NICKTEE_LIGHTNING_NODE_IP}"
+      # gRPC port the app talks to, and the REST and gRPC ports it shows in
+      # wallet connection details (onion and local network)
+      LND_PORT: "${APP_NICKTEE_LIGHTNING_NODE_GRPC_PORT}"
+      LND_GRPC_PORT: "${APP_NICKTEE_LIGHTNING_NODE_GRPC_PORT}"
+      LND_REST_PORT: "${APP_NICKTEE_LIGHTNING_NODE_REST_PORT}"
+      LND_REST_HIDDEN_SERVICE: "${APP_NICKTEE_LIGHTNING_REST_HIDDEN_SERVICE}"
+      LND_GRPC_HIDDEN_SERVICE: "${APP_NICKTEE_LIGHTNING_GRPC_HIDDEN_SERVICE}"
+      TLS_FILE: "/data/.lnd/tls.cert"
+      MACAROON_DIR: "/data/.lnd/data/chain/bitcoin/${APP_BITCOIN_NETWORK}/"
+      CHANNEL_BACKUP_FILE: "/data/.lnd/data/chain/bitcoin/${APP_BITCOIN_NETWORK}/channel.backup"
+      BACKUP_STATUS_FILE: "/statuses/backup-status.json"
+      JSON_STORE_FILE: "/data/state.json"
+      JSON_SETTINGS_FILE: "/data/settings.json"
+      UMBREL_LND_CONF_FILEPATH: "/data/.lnd/umbrel-lnd.conf"
+      LND_CONF_FILEPATH: "/data/.lnd/lnd.conf"
+      # Every install of this app starts after Umbrel's hybrid (Tor and
+      # clearnet) default was introduced
+      LND_INITIALIZE_WITH_TOR_ONLY: "false"
+      DEVICE_DOMAIN_NAME: "${DEVICE_DOMAIN_NAME}"
+      EXPLORER_PORT: "${APP_MEMPOOL_PORT}"
+      EXPLORER_HIDDEN_SERVICE: "${APP_MEMPOOL_HIDDEN_SERVICE}"
+    networks:
+      default:
+        ipv4_address: $APP_NICKTEE_LIGHTNING_IP
+
+  lnd:
+    hostname: "${DEVICE_DOMAIN_NAME}" # Needed so LND can generate a valid cert
+    image: lightninglabs/lnd:v0.21.8-beta@sha256:f17b2944b1b76396cccbe58feac469b6cefb5f407557ac77f0880f136fb935f9
+    command: "${APP_NICKTEE_LIGHTNING_COMMAND}"
+    user: 1000:1000
+    restart: unless-stopped
+    stop_grace_period: 1m
+    # Not the official app's 9735, 8080 and 10009, so both can be installed
+    ports:
+      - "${APP_NICKTEE_LIGHTNING_NODE_PORT}:${APP_NICKTEE_LIGHTNING_NODE_PORT}"
+      - "${APP_NICKTEE_LIGHTNING_NODE_REST_PORT}:${APP_NICKTEE_LIGHTNING_NODE_REST_PORT}"
+      - "${APP_NICKTEE_LIGHTNING_NODE_GRPC_PORT}:${APP_NICKTEE_LIGHTNING_NODE_GRPC_PORT}"
+    volumes:
+      - "${APP_NICKTEE_LIGHTNING_NODE_DATA_DIR}:/data/.lnd"
+    environment:
+      HOME: /data
+    networks:
+      default:
+        ipv4_address: $APP_NICKTEE_LIGHTNING_NODE_IP
+
+  tor:
+    image: ghcr.io/getumbrel/tor:0.4.9.11@sha256:e382b8629c0dfef6ceb396b062622d4e4e955b19d6f16b883fd2c0723ad5671a
+    user: "1000:1000"
+    restart: on-failure
+    volumes:
+      - ${APP_DATA_DIR}/torrc:/etc/tor/torrc:ro
+      - ${TOR_DATA_DIR}:/data
+    environment:
+      HOME: "/tmp"

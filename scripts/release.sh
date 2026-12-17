@@ -84,6 +84,14 @@ echo "Clean, and ahead of ${STORE_BRANCH} on GitHub by $(git rev-list --count FE
 if [[ -n "${GHCR_TOKEN_FILE:-}" ]]
 then
   step "Logging in to ghcr.io as ${owner}"
+  # The login goes into a Docker config of this run's own, removed when it
+  # ends, so it doesn't depend on the machine's credential store (Docker
+  # Desktop on Linux needs an initialised `pass`) and the token isn't kept.
+  docker_host="$(docker context inspect --format '{{.Endpoints.docker.Host}}')"
+  docker_config="$(mktemp --directory)"
+  trap 'rm -rf "${docker_config}"' EXIT
+  echo '{}' > "${docker_config}/config.json"
+  export DOCKER_CONFIG="${docker_config}" DOCKER_HOST="${docker_host}"
   docker login ghcr.io --username "${owner}" --password-stdin < "${GHCR_TOKEN_FILE}"
 fi
 

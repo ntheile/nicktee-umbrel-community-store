@@ -1,0 +1,62 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_UI_IP
+      APP_PORT: 8080
+
+  # No `ports:` on purpose. The node is reachable by other apps over Umbrel's
+  # app network and is not published on the device or the network around it,
+  # so it never clashes with the Bitcoin Node app's 8332 and 8333.
+  node:
+    image: ghcr.io/ntheile/nicktee-bitcoin-core-backports:29.6.0-1
+    user: "1000:1000"
+    restart: on-failure
+    # bitcoind flushes its databases on SIGTERM, which Docker's 10s default can cut short
+    stop_grace_period: 15m30s
+    volumes:
+      - ${APP_DATA_DIR}/data/bitcoin:/data/bitcoin
+      # The network chosen on the status page. The node's supervisor watches
+      # it and restarts bitcoind when it changes.
+      - ${APP_DATA_DIR}/data/app:/data/app:ro
+    environment:
+      RPC_USER: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_RPC_USER
+      RPC_PASS: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_RPC_PASS
+      RPC_PORT: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_RPC_PORT
+      P2P_PORT: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_P2P_PORT
+      P2P_WHITEBIND_PORT: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_P2P_WHITEBIND_PORT
+      ZMQ_RAWBLOCK_PORT: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_ZMQ_RAWBLOCK_PORT
+      ZMQ_RAWTX_PORT: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_ZMQ_RAWTX_PORT
+      ZMQ_HASHBLOCK_PORT: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_ZMQ_HASHBLOCK_PORT
+      ZMQ_SEQUENCE_PORT: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_ZMQ_SEQUENCE_PORT
+      ZMQ_HASHTX_PORT: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_ZMQ_HASHTX_PORT
+      # Who may use the RPC: the apps on Umbrel's app network
+      APPS_SUBNET: "${NETWORK_IP}/16"
+    networks:
+      default:
+        ipv4_address: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_NODE_IP
+
+  # The status page. It saves the network in data/app/settings.json, so it
+  # needs no access to Docker.
+  ui:
+    image: ghcr.io/ntheile/nicktee-bitcoin-core-backports:29.6.0-1
+    user: "1000:1000"
+    restart: on-failure
+    entrypoint: ["python3", "/opt/bitcoin-ui/server.py"]
+    volumes:
+      - ${APP_DATA_DIR}/data/app:/data/app
+    environment:
+      RPC_HOST: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_NODE_IP
+      RPC_USER: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_RPC_USER
+      RPC_PASS: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_RPC_PASS
+      RPC_PORT: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_RPC_PORT
+      P2P_PORT: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_P2P_PORT
+      ZMQ_RAWBLOCK_PORT: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_ZMQ_RAWBLOCK_PORT
+      ZMQ_RAWTX_PORT: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_ZMQ_RAWTX_PORT
+      ZMQ_HASHBLOCK_PORT: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_ZMQ_HASHBLOCK_PORT
+      ZMQ_SEQUENCE_PORT: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_ZMQ_SEQUENCE_PORT
+      UI_PORT: 8080
+    networks:
+      default:
+        ipv4_address: $APP_NICKTEE_BITCOIN_CORE_BACKPORTS_UI_IP

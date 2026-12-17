@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bitcoin Core 29.6</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #0e1116; --panel: #171b22; --line: #262c36; --text: #e6e9ee;
+    --muted: #8b95a5; --accent: #f7931a; --ok: #3fb950; --warn: #d29922; --bad: #f85149;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+  header img { width: 40px; height: 40px; border-radius: 10px; }
+  h1 { font-size: 22px; margin: 0; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .badge.ok { color: var(--ok); border-color: var(--ok); }
+  .badge.warn { color: var(--warn); border-color: var(--warn); }
+  .badge.bad { color: var(--bad); border-color: var(--bad); }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  section[hidden] { display: none; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; }
+  .stat .value { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat .label { color: var(--muted); font-size: 13px; }
+  .hash { font-family: ui-monospace, monospace; font-size: 12px; color: var(--muted); word-break: break-all; margin-top: 16px; }
+  form { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  label.grow { flex: 1 1 240px; }
+  input, select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 9px 10px; font: inherit; width: 100%;
+  }
+  input[type=number] { width: 96px; }
+  button {
+    background: var(--accent); color: #111; border: 0; border-radius: 8px;
+    padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  button:disabled { opacity: .5; cursor: default; }
+  .result { margin: 12px 0 0; font-size: 13px; color: var(--muted); min-height: 20px; word-break: break-all; }
+  .result.bad { color: var(--bad); }
+  form.spaced { margin-top: 20px; }
+  #send-amount { width: 140px; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 7px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  tr:first-child td { border-top: 0; }
+  td:first-child { color: var(--muted); width: 40%; }
+  td:last-child { font-family: ui-monospace, monospace; font-size: 13px; word-break: break-all; }
+  .note { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
+  .note strong { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.svg" alt="">
+    <h1>Bitcoin Core 29.6</h1>
+    <span id="chain" class="badge">connecting</span>
+    <span id="version" class="badge" hidden></span>
+  </header>
+
+  <section>
+    <h2>Node</h2>
+    <div class="stats">
+      <div class="stat"><div class="value" id="blocks">–</div><div class="label">Block height</div></div>
+      <div class="stat"><div class="value" id="sync">–</div><div class="label">Verified</div></div>
+      <div class="stat"><div class="value" id="mempool">–</div><div class="label">Mempool transactions</div></div>
+      <div class="stat"><div class="value" id="connections">–</div><div class="label">Peers</div></div>
+    </div>
+    <div class="hash" id="tip"></div>
+  </section>
+
+  <section>
+    <h2>Network</h2>
+    <form id="network">
+      <label class="grow">Bitcoin network
+        <select id="network-choice">
+          <option value="regtest">Regtest: a private test chain on this Umbrel</option>
+          <option value="mainnet">Mainnet: the real Bitcoin network</option>
+        </select>
+      </label>
+      <button type="submit" id="network-button">Save and restart</button>
+    </form>
+    <p id="network-result" class="result"></p>
+    <p class="note">The node restarts on the new network. Each network keeps its own blocks and wallets, so switching back finds them where you left them. Mainnet downloads and checks the whole blockchain, which needs several hundred gigabytes of storage and can take days.</p>
+    <p class="note"><strong>Restart the apps that use this node</strong> (for example Electrs or a Lightning node) after switching, so they connect to the new network.</p>
+  </section>
+
+  <section id="mine-section" hidden>
+    <h2>Mine regtest blocks</h2>
+    <form id="mine">
+      <label>Blocks<input type="number" id="mine-blocks" min="1" max="1000" value="1" required></label>
+      <label class="grow">Pay the reward to (optional)<input type="text" id="mine-address" placeholder="bcrt1… address" autocomplete="off" spellcheck="false"></label>
+      <button type="submit" id="mine-button">Mine</button>
+    </form>
+    <p id="mine-result" class="result"></p>
+    <p class="note">Leave the address empty to pay the reward to this app's regtest wallet. A block reward can be spent after 100 more blocks.</p>
+  </section>
+
+  <section id="wallet-section" hidden>
+    <h2>Regtest wallet</h2>
+    <div class="stats">
+      <div class="stat"><div class="value" id="spendable">–</div><div class="label">Spendable BTC</div></div>
+      <div class="stat"><div class="value" id="immature">–</div><div class="label">Immature BTC</div></div>
+    </div>
+    <form id="send" class="spaced">
+      <label class="grow">Send to<input type="text" id="send-address" placeholder="bcrt1… address" autocomplete="off" spellcheck="false" required></label>
+      <label>Amount (BTC)<input type="number" id="send-amount" min="0.00001" step="0.00001" value="1" required></label>
+      <button type="submit" id="send-button">Send</button>
+    </form>
+    <p id="send-result" class="result"></p>
+  </section>
+
+  <section>
+    <h2>Connect another app</h2>
+    <table id="connect"></table>
+    <p class="note">These are reachable from other apps on this Umbrel only. Nothing is published on your network.</p>
+  </section>
+</main>
+
+<script>
+  const byId = (id) => document.getElementById(id)
+  let savedNetwork = null
+  let choiceTouched = false
+
+  function renderConnect(connect, network) {
+    const rows = [
+      ['Network', network],
+      ['JSON-RPC', `${connect.host}:${connect.rpcPort}`],
+      ['RPC username', connect.rpcUser],
+      ['RPC password', connect.rpcPass],
+      ['P2P', `${connect.host}:${connect.p2pPort}`],
+      ['ZMQ raw blocks', `tcp://${connect.host}:${connect.zmqRawBlockPort}`],
+      ['ZMQ raw transactions', `tcp://${connect.host}:${connect.zmqRawTxPort}`],
+      ['ZMQ block hashes', `tcp://${connect.host}:${connect.zmqHashBlockPort}`],
+      ['ZMQ sequence', `tcp://${connect.host}:${connect.zmqSequencePort}`],
+    ]
+    byId('connect').replaceChildren(...rows.map(([label, value]) => {
+      const row = document.createElement('tr')
+      for (const text of [label, value]) {
+        const cell = document.createElement('td')
+        cell.textContent = text
+        row.append(cell)
+      }
+      return row
+    }))
+  }
+
+  async function refresh() {
+    const chain = byId('chain')
+    try {
+      const response = await fetch('api/status')
+      const status = await response.json()
+      if (!response.ok) throw new Error(status.error)
+      savedNetwork = status.network
+      if (!choiceTouched) byId('network-choice').value = status.network
+      renderConnect(status.connect, status.network)
+      const node = status.node
+      const switching = node && node.network !== status.network
+      if (!node || switching) {
+        chain.textContent = switching ? `restarting on ${status.network}` : `${status.network}, starting`
+        chain.className = 'badge warn'
+        byId('tip').textContent = status.error || `The node is stopping to restart on ${status.network}.`
+        byId('mine-section').hidden = true
+        byId('wallet-section').hidden = true
+        return
+      }
+      const regtest = node.network === 'regtest'
+      chain.textContent = node.network
+      chain.className = regtest ? 'badge ok' : 'badge warn'
+      byId('version').hidden = false
+      byId('version').textContent = node.version.replaceAll('/', '')
+      byId('blocks').textContent = node.blocks.toLocaleString()
+      byId('sync').textContent = `${(node.progress * 100).toFixed(node.progress < 0.9999 ? 2 : 0)}%`
+      byId('mempool').textContent = node.mempoolTransactions.toLocaleString()
+      byId('connections').textContent = node.connections
+      byId('tip').textContent = node.initialBlockDownload && !regtest
+        ? `Syncing: ${node.headers.toLocaleString()} headers, tip ${node.bestBlockHash}`
+        : `Tip ${node.bestBlockHash}`
+      // Regtest tools only make sense on regtest; the server refuses them elsewhere too
+      byId('mine-section').hidden = !regtest
+      byId('wallet-section').hidden = !regtest
+      if (regtest && node.wallet) {
+        byId('spendable').textContent = node.wallet.spendable.toFixed(8)
+        byId('immature').textContent = node.wallet.immature.toFixed(8)
+      }
+    } catch (error) {
+      chain.textContent = 'page unavailable'
+      chain.className = 'badge bad'
+      byId('tip').textContent = error.message
+    }
+  }
+
+  async function post(path, body) {
+    const response = await fetch(path, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body),
+    })
+    const result = await response.json()
+    if (!response.ok) throw new Error(result.error)
+    return result
+  }
+
+  byId('network-choice').addEventListener('change', () => { choiceTouched = true })
+
+  byId('network').addEventListener('submit', async (event) => {
+    event.preventDefault()
+    const network = byId('network-choice').value
+    const result = byId('network-result')
+    result.className = 'result'
+    if (network === savedNetwork) {
+      result.textContent = `The node is already set to ${network}.`
+      return
+    }
+    if (network === 'mainnet' && !confirm('Switch to mainnet? The node will start downloading the whole Bitcoin blockchain, which needs several hundred gigabytes of storage.')) return
+    byId('network-button').disabled = true
+    try {
+      await post('api/network', {network})
+      choiceTouched = false
+      result.textContent = `Saved. The node is restarting on ${network}. Restart the apps that use it once it is back.`
+    } catch (error) {
+      result.className = 'result bad'
+      result.textContent = error.message
+    }
+    byId('network-button').disabled = false
+    await refresh()
+  })
+
+  byId('mine').addEventListener('submit', async (event) => {
+    event.preventDefault()
+    const button = byId('mine-button')
+    const result = byId('mine-result')
+    button.disabled = true
+    result.className = 'result'
+    result.textContent = 'Mining…'
+    try {
+      const body = await post('api/mine', {blocks: Number(byId('mine-blocks').value), address: byId('mine-address').value})
+      result.textContent = `Mined ${body.mined} block${body.mined === 1 ? '' : 's'}. New tip ${body.tip}`
+    } catch (error) {
+      result.className = 'result bad'
+      result.textContent = error.message
+    }
+    button.disabled = false
+    await refresh()
+  })
+
+  byId('send').addEventListener('submit', async (event) => {
+    event.preventDefault()
+    const button = byId('send-button')
+    const result = byId('send-result')
+    button.disabled = true
+    result.className = 'result'
+    result.textContent = 'Sending…'
+    try {
+      const body = await post('api/send', {address: byId('send-address').value, amount: Number(byId('send-amount').value)})
+      result.textContent = `Sent. Transaction ${body.txid} is in the mempool, mine a block to confirm it.`
+    } catch (error) {
+      result.className = 'result bad'
+      result.textContent = error.message
+    }
+    button.disabled = false
+    await refresh()
+  })
+
+  refresh()
+  setInterval(refresh, 5000)
+</script>
+</body>
+</html>

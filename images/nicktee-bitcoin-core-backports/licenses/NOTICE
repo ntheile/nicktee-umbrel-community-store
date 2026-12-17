@@ -1,0 +1,19 @@
+Bitcoin Core 29.6 for Umbrel (community build)
+==============================================
+
+This image is a community build packaged for the Nicktee Umbrel community
+store. It is not an official Bitcoin Core release.
+
+Bitcoin Core 29.6 (bitcoind, bitcoin-cli in /usr/local/bin)
+  Bitcoin Core 29.5 with fixes backported from later releases, built from
+  commit 43da5ba09ecdbbf2b97f7d0a6f898db189bf8c39.
+  License: MIT, see COPYING in this directory.
+  Libraries linked in from Bitcoin Core's depends system keep their own
+  licenses: Boost (BSL-1.0), libevent (BSD-3-Clause), ZeroMQ (MPL-2.0),
+  SQLite (public domain) and Berkeley DB 4.8 (Sleepycat).
+
+Supervisor and status page (/usr/local/bin/bitcoind-umbrel, /opt/bitcoin-ui)
+  From https://github.com/ntheile/nicktee-umbrel-community-store
+
+Python and the Debian base image keep their own licenses, which they install
+under /usr/local and /usr/share/doc.

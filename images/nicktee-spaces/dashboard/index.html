@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spaces</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --surface: #ffffff; --ink: #101828; --muted: #5f6b7c; --line: #e3e7ee;
+    --brand: #0b1220; --brand-ink: #ffffff; --brand-muted: #a8b3c7;
+    --accent: #f7931a; --accent-hover: #e08310; --accent-ink: #1b1204;
+    --good: #12733c; --good-bg: #dff5e6; --warn: #96530a; --warn-bg: #fdf0d5;
+    --bad: #b42318; --bad-bg: #fde4e1; --info: #1c4fc4; --info-bg: #e2ebfd;
+    --neutral-bg: #edf0f4; --field: #ffffff; --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0a0e15; --surface: #121823; --ink: #e8ebf0; --muted: #94a0b3; --line: #222b3a;
+      --brand: #060a11; --brand-muted: #8f9bb0;
+      --good: #57d08a; --good-bg: #0f2b1c; --warn: #f1b95a; --warn-bg: #33260b;
+      --bad: #ff8a80; --bad-bg: #3a1513; --info: #8fb4ff; --info-bg: #132447;
+      --neutral-bg: #1a2230; --field: #0c111a; --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; overflow-x: hidden; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: inherit; }
+  button, input, select, textarea { font: inherit; }
+
+  /* The test-network strip: where the chain is, and the controls that move it */
+  .devbar { background: var(--brand); color: var(--brand-muted); font-size: 13px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+  .devbar .inner { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; padding: 8px 20px; max-width: 1180px; margin: 0 auto; }
+  .devbar strong { color: var(--brand-ink); font-weight: 600; }
+  .devbar .dot { width: 8px; height: 8px; border-radius: 50%; background: #6b7689; display: inline-block; margin-right: 6px; }
+  .devbar .dot.ok { background: #3ddc84; }
+  .devbar .dot.bad { background: #ff6b5e; }
+  .devbar .spacer { flex: 1; }
+  .devbar button { background: rgba(255, 255, 255, .08); color: var(--brand-ink); border: 1px solid rgba(255, 255, 255, .14); border-radius: 6px; padding: 4px 10px; font-size: 13px; cursor: pointer; font-weight: 500; }
+  .devbar button:hover { background: rgba(255, 255, 255, .16); }
+  .devbar .network { color: var(--brand-ink); font-weight: 700; letter-spacing: .02em; text-transform: uppercase; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, .1); }
+  .devbar .network.mainnet { background: var(--accent); color: var(--accent-ink); }
+  .devbar label { flex-direction: row; align-items: center; gap: 6px; color: var(--brand-muted); font-weight: 400; }
+  .regtest-only, .mainnet-only { display: none !important; }
+  body.regtest .regtest-only, body.mainnet .mainnet-only { display: revert !important; }
+  body.regtest .devbar .regtest-only, body.mainnet .devbar .mainnet-only { display: inline-flex !important; }
+  .devbar input[type=number] { width: 72px; background: rgba(255, 255, 255, .06); color: var(--brand-ink); border: 1px solid rgba(255, 255, 255, .14); border-radius: 6px; padding: 4px 8px; font-size: 13px; }
+
+  .top { background: var(--brand); color: var(--brand-ink); }
+  .top .inner { display: flex; align-items: center; gap: 28px; padding: 14px 20px; max-width: 1180px; margin: 0 auto; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; letter-spacing: -.01em; text-decoration: none; }
+  .logo .mark { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 800; }
+  nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  nav a { text-decoration: none; color: var(--brand-muted); padding: 7px 12px; border-radius: 8px; font-weight: 500; }
+  nav a:hover { color: var(--brand-ink); }
+  nav a.active { color: var(--brand-ink); background: rgba(255, 255, 255, .1); }
+  .account { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .account select { background: rgba(255, 255, 255, .08); color: var(--brand-ink); border: 1px solid rgba(255, 255, 255, .16); border-radius: 8px; padding: 7px 10px; width: auto; }
+  .account select option { color: #101828; }
+  .account .balance { color: var(--brand-muted); font-variant-numeric: tabular-nums; }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 0 20px 64px; }
+  .view { display: none; }
+  .view.active { display: block; }
+  h1 { font-size: 26px; letter-spacing: -.02em; margin: 32px 0 6px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  .lede { color: var(--muted); margin: 0 0 22px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px; box-shadow: var(--shadow); min-width: 0; }
+  .card + .card { margin-top: 16px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .grid2 > .card + .card, .grid3 > .card + .card { margin-top: 0; }
+  @media (max-width: 820px) { .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); } }
+
+  /* Find a space */
+  .hero { background: linear-gradient(180deg, var(--brand) 0%, #16213a 100%); color: var(--brand-ink); margin: 0 calc(50% - 50vw); padding: 44px 20px 76px; text-align: center; }
+  .hero h1 { margin: 0 0 8px; font-size: 34px; }
+  .hero p { color: var(--brand-muted); margin: 0 0 26px; font-size: 16px; }
+  .search { display: flex; max-width: 640px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+  .search .at { display: grid; place-items: center; padding: 0 4px 0 14px; color: #5f6b7c; font-size: 20px; font-weight: 600; }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; font-size: 18px; padding: 10px 8px; background: transparent; color: #101828; width: auto; }
+  .search input:focus { outline: 0; }
+  .search button { border-radius: 9px; padding: 12px 24px; font-size: 16px; }
+  #result { max-width: 760px; margin: -44px auto 0; position: relative; }
+  .result { display: flex; gap: 18px; align-items: flex-start; }
+  .result .icon { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 700; }
+  .result .icon.good { background: var(--good-bg); color: var(--good); }
+  .result .icon.warn { background: var(--warn-bg); color: var(--warn); }
+  .result .icon.info { background: var(--info-bg); color: var(--info); }
+  .result .icon.neutral { background: var(--neutral-bg); color: var(--muted); }
+  .result .body { flex: 1; min-width: 0; }
+  .result h2 { font-size: 20px; margin: 0 0 4px; word-break: break-word; }
+  .result p { margin: 0 0 14px; color: var(--muted); }
+  .steps .num { width: 28px; height: 28px; border-radius: 50%; background: var(--neutral-bg); display: grid; place-items: center; font-weight: 700; font-size: 13px; margin-bottom: 10px; }
+  .steps h3 { margin: 0 0 4px; font-size: 15px; }
+  .steps p { margin: 0; color: var(--muted); font-size: 14px; }
+  .section-title { margin: 34px 0 12px; font-size: 17px; }
+
+  /* Forms and buttons */
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 500; color: var(--muted); }
+  label.grow { flex: 1 1 220px; min-width: 0; }
+  input, select, textarea { background: var(--field); color: var(--ink); border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; width: 100%; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input[type=number] { width: 140px; }
+  .suffix { display: flex; align-items: stretch; }
+  .suffix input { border-radius: 9px 0 0 9px; }
+  .suffix span { display: grid; place-items: center; padding: 0 12px; border: 1px solid var(--line); border-left: 0; border-radius: 0 9px 9px 0; background: var(--neutral-bg); color: var(--muted); white-space: nowrap; }
+  button { background: var(--accent); color: var(--accent-ink); border: 1px solid transparent; border-radius: 9px; padding: 10px 16px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  button:hover { background: var(--accent-hover); }
+  button.secondary { background: var(--surface); color: var(--ink); border-color: var(--line); font-weight: 500; }
+  button.secondary:hover { background: var(--neutral-bg); }
+  button.small { padding: 6px 11px; font-size: 13px; }
+  button:disabled { opacity: .55; cursor: default; }
+  .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+
+  /* Tables and status chips */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 0 12px 10px 0; white-space: nowrap; }
+  td { padding: 13px 12px 13px 0; border-top: 1px solid var(--line); vertical-align: middle; }
+  tr:first-child td { border-top: 0; }
+  th + * td, tr + tr td { border-top: 1px solid var(--line); }
+  td.actions, th.actions { text-align: right; padding-right: 0; white-space: nowrap; }
+  td.actions button + button { margin-left: 6px; }
+  .name { font-weight: 650; font-size: 16px; }
+  .chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; background: var(--neutral-bg); color: var(--muted); }
+  .chip.good { background: var(--good-bg); color: var(--good); }
+  .chip.warn { background: var(--warn-bg); color: var(--warn); }
+  .chip.bad { background: var(--bad-bg); color: var(--bad); }
+  .chip.info { background: var(--info-bg); color: var(--info); }
+  td.empty { text-align: center; color: var(--muted); padding: 34px 12px; }
+  td.empty button { margin-top: 12px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; word-break: break-all; }
+  .muted { color: var(--muted); }
+  .filters { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .filters button { background: var(--surface); border-color: var(--line); color: var(--muted); font-weight: 500; border-radius: 999px; padding: 6px 14px; font-size: 13px; }
+  .filters button.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+  /* Manage a space */
+  .crumbs { margin: 26px 0 0; font-size: 14px; color: var(--muted); }
+  .crumbs a { color: var(--info); text-decoration: none; }
+  .spacehead { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 8px 0 18px; }
+  .spacehead h1 { margin: 0; word-break: break-word; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+  .fact .label { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  .fact .value { font-size: 15px; margin-top: 2px; word-break: break-word; }
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 22px 0 18px; }
+  .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); padding: 10px 14px; font-weight: 600; }
+  .tabs button:hover { background: none; color: var(--ink); }
+  .tabs button.active { color: var(--ink); border-bottom-color: var(--accent); }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .stepper { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+  .stepper span { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--neutral-bg); color: var(--muted); }
+  .stepper span.complete { background: var(--good-bg); color: var(--good); }
+  .stepper span.in_progress { background: var(--warn-bg); color: var(--warn); }
+  .keybox { border: 1px solid var(--accent); border-radius: 12px; padding: 14px 16px; margin-top: 14px; background: var(--warn-bg); color: var(--ink); }
+  .keybox .mono { margin-top: 6px; }
+  .publish { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: space-between; }
+
+  .bigstat { font-size: 30px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  pre { background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin: 14px 0 0; font-size: 12.5px; overflow: auto; max-height: 380px; }
+  .banner { display: none; background: var(--bad-bg); color: var(--bad); border-radius: 10px; padding: 12px 14px; margin-top: 18px; font-weight: 500; }
+  #toasts { position: fixed; right: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 10; max-width: min(460px, calc(100vw - 36px)); }
+  .toast { background: var(--brand); color: #fff; border-radius: 10px; padding: 12px 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); font-size: 14px; white-space: pre-wrap; word-break: break-word; border-left: 4px solid #3ddc84; }
+  .toast.bad { border-left-color: #ff6b5e; }
+  .toast.busy { border-left-color: #8fb4ff; }
+</style>
+</head>
+<body>
+<div class="devbar"><div class="inner">
+  <span><span class="dot" id="dot-network"></span><span class="network" id="dev-network">connecting</span></span>
+  <span>Bitcoin node <strong id="dev-node">–</strong></span>
+  <span>Block <strong id="dev-height">–</strong></span>
+  <span><span class="dot" id="dot-spaced"></span><span id="dev-spaced">spaced</span></span>
+  <span>Next rollout in <strong id="dev-rollout">–</strong> blocks</span>
+  <span class="spacer"></span>
+  <span class="regtest-only" style="gap:8px;align-items:center;flex-wrap:wrap">
+    <button type="button" id="mine-one">Mine 1 block</button>
+    <button type="button" id="mine-rollout">Mine to next rollout</button>
+    <form id="mine-many" class="row" style="gap:6px"><input type="number" id="mine-count" min="1" max="5000" value="144" aria-label="Blocks to mine"><button type="submit">Mine</button></form>
+  </span>
+  <label class="mainnet-only" title="Leave empty to let spaced estimate the fee from the Bitcoin node">Fee rate <input type="number" id="fee-rate" min="1" max="1000" step="1" placeholder="auto" aria-label="Fee rate in sat/vB"> sat/vB</label>
+</div></div>
+
+<div class="top"><div class="inner">
+  <a class="logo" href="#/"><span class="mark">@</span>Spaces</a>
+  <nav>
+    <a href="#/" data-view="find">Find a space</a>
+    <a href="#/spaces" data-view="spaces">My spaces</a>
+    <a href="#/wallet" data-view="wallet">Wallet</a>
+    <a href="#/developer" data-view="developer">Developer</a>
+  </nav>
+  <div class="account">
+    <select id="wallet-select" aria-label="Wallet"></select>
+    <span class="balance" id="account-balance"></span>
+  </div>
+</div></div>
+
+<main>
+  <div class="banner" id="banner"></div>
+
+  <!-- Find a space -->
+  <div class="view" id="view-find">
+    <div class="hero">
+      <h1>Find your space on Bitcoin</h1>
+      <p>Search for a name. If nobody has it, open an auction for it.</p>
+      <form class="search" id="search">
+        <span class="at">@</span>
+        <input type="text" id="search-name" placeholder="yourname" autocomplete="off" spellcheck="false" autocapitalize="none" required>
+        <button type="submit">Search</button>
+      </form>
+    </div>
+    <div id="result"></div>
+
+    <h2 class="section-title">How a space is registered</h2>
+    <div class="grid3 steps">
+      <div class="card"><div class="num">1</div><h3>Open an auction</h3><p>Place an opening bid on a free name. It joins the queue, and the 10 highest bids enter auction every 144 blocks.</p></div>
+      <div class="card"><div class="num">2</div><h3>Win the auction</h3><p>The auction runs for 1,440 blocks. Anyone can outbid you, and a bid in the last 144 blocks extends it.</p></div>
+      <div class="card"><div class="num">3</div><h3>Register it</h3><p>When the auction ends, the highest bidder registers the space and can add subdomains like alice@yourname.</p></div>
+    </div>
+
+    <h2 class="section-title">Waiting to enter auction</h2>
+    <div class="card"><div class="table-wrap"><table id="rollout"></table></div></div>
+  </div>
+
+  <!-- My spaces -->
+  <div class="view" id="view-spaces">
+    <h1>My spaces</h1>
+    <p class="lede" id="spaces-lede"></p>
+    <div class="filters" id="filters">
+      <button type="button" data-filter="all" class="active">All</button>
+      <button type="button" data-filter="registered">Registered</button>
+      <button type="button" data-filter="auctions">Auctions</button>
+    </div>
+    <div class="card"><div class="table-wrap"><table id="portfolio"></table></div></div>
+  </div>
+
+  <!-- Manage one space -->
+  <div class="view" id="view-manage">
+    <p class="crumbs"><a href="#/spaces">My spaces</a> / <span id="manage-crumb"></span></p>
+    <div class="spacehead"><h1 id="manage-name"></h1><span class="chip" id="manage-chip"></span></div>
+    <div class="card"><div class="facts" id="manage-facts"></div></div>
+    <div class="tabs" id="tabs">
+      <button type="button" data-tab="subdomains" class="active">Subdomains</button>
+      <button type="button" data-tab="transfer">Transfer</button>
+      <button type="button" data-tab="details">Details</button>
+    </div>
+
+    <div class="tab active" id="tab-subdomains">
+      <div class="card" id="subdomains-unavailable" style="display:none">
+        <h2>Subdomains</h2>
+        <p class="lede" id="subdomains-unavailable-text"></p>
+      </div>
+      <div class="card" id="subdomains-off">
+        <h2>Subdomains</h2>
+        <p class="lede" id="subdomains-off-text"></p>
+        <button type="button" id="subdomains-enable">Turn on subdomains</button>
+      </div>
+      <div id="subdomains-on">
+        <div class="card">
+          <h2>Add a subdomain</h2>
+          <form class="row" id="subdomain-add">
+            <label class="grow">Name
+              <span class="suffix"><input type="text" id="subdomain-label" placeholder="alice" autocomplete="off" spellcheck="false" autocapitalize="none" required><span id="subdomain-suffix"></span></span>
+            </label>
+            <button type="submit">Add subdomain</button>
+          </form>
+          <div class="keybox" id="subdomain-key" style="display:none">
+            <strong id="subdomain-key-title"></strong>
+            <div>This private key controls the subdomain. It is shown once, so save it now.</div>
+            <div class="mono" id="subdomain-key-value"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="publish">
+            <div>
+              <h2 style="margin-bottom:8px">Publish to Bitcoin</h2>
+              <div class="stepper" id="stepper"></div>
+              <div class="muted" id="publish-message"></div>
+            </div>
+            <button type="button" id="publish">Publish</button>
+          </div>
+        </div>
+        <div class="card"><div class="table-wrap"><table id="subdomains"></table></div></div>
+      </div>
+    </div>
+
+    <div class="tab" id="tab-transfer">
+      <div class="card">
+        <h2>Transfer this space</h2>
+        <p class="lede">Send the space to another wallet. Ask the recipient for a space address. This can't be undone.</p>
+        <form class="row" id="transfer">
+          <label class="grow">Recipient's space address<input type="text" id="transfer-to" autocomplete="off" spellcheck="false" required></label>
+          <button type="submit">Transfer</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="tab" id="tab-details">
+      <div class="card"><h2>On-chain record</h2><pre id="manage-json"></pre></div>
+    </div>
+  </div>
+
+  <!-- Wallet -->
+  <div class="view" id="view-wallet">
+    <h1>Wallet</h1>
+    <p class="lede">Bids, registrations and fees are paid from this wallet.<span class="mainnet-only"> On mainnet it holds real bitcoin: keep its recovery phrase safe.</span></p>
+    <div class="grid2">
+      <div class="card">
+        <h2>Balance</h2>
+        <div class="bigstat" id="wallet-balance">–</div>
+        <div class="muted" id="wallet-sync"></div>
+        <div class="regtest-only">
+          <div class="row" style="margin-top:16px"><button type="button" id="fund">Fund with a block reward</button></div>
+          <p class="hint">Mines one block that pays this wallet 50 BTC, then 100 more so it can be spent.</p>
+        </div>
+        <p class="hint mainnet-only">Send bitcoin to a coin address from the Receive card to fund it.</p>
+      </div>
+      <div class="card">
+        <h2>Receive</h2>
+        <div class="row">
+          <button type="button" class="secondary" id="address-coin">New coin address</button>
+          <button type="button" class="secondary" id="address-space">New space address</button>
+        </div>
+        <p class="hint">A coin address receives bitcoin. A space address receives a space someone transfers to you.</p>
+        <div class="mono" id="address-out" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h2>Send bitcoin</h2>
+        <form class="row" id="send">
+          <label class="grow">To<input type="text" id="send-to" placeholder="bcrt1…" autocomplete="off" spellcheck="false" required></label>
+          <label>Amount (sats)<input type="number" id="send-amount" min="1" value="100000" required></label>
+          <button type="submit">Send</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Wallets</h2>
+        <form class="row" id="wallet-create">
+          <label class="grow">New wallet name<input type="text" id="wallet-name" placeholder="savings" autocomplete="off" spellcheck="false" required></label>
+          <button type="submit" class="secondary">Create wallet</button>
+        </form>
+        <div class="keybox" id="mnemonic" style="display:none">
+          <strong id="mnemonic-title"></strong>
+          <div>This recovery phrase restores the wallet. It is shown once, so save it now.</div>
+          <div class="mono" id="mnemonic-words"></div>
+        </div>
+        <p class="hint">Switch wallets with the menu at the top right.</p>
+      </div>
+    </div>
+    <h2 class="section-title">Recent activity</h2>
+    <div class="card"><div class="table-wrap"><table id="activity"></table></div></div>
+  </div>
+
+  <!-- Developer -->
+  <div class="view" id="view-developer">
+    <h1>Developer</h1>
+    <p class="lede">Connection details for other apps and scripts, and a console for spaced.</p>
+    <div class="card"><h2>Connection details</h2><div class="table-wrap"><table id="connect"></table></div>
+      <p class="hint">Reachable from other apps on this Umbrel only. Nothing is published on your network.</p></div>
+    <div class="card">
+      <h2>RPC console</h2>
+      <form class="row" id="console">
+        <label>Method<input type="text" id="console-method" value="getserverinfo" autocomplete="off" spellcheck="false" required style="width:230px"></label>
+        <label class="grow">Parameters (JSON array)<input type="text" id="console-params" value="[]" autocomplete="off" spellcheck="false" required></label>
+        <button type="submit" class="secondary">Run</button>
+      </form>
+      <p class="hint">Calls spaced directly. Any of its RPC methods works here.</p>
+      <pre id="console-output" style="display:none"></pre>
+    </div>
+  </div>
+</main>
+<div id="toasts"></div>
+
+<script>
+  const byId = (id) => document.getElementById(id)
+  const SATS_PER_BTC = 100000000
+  // null lets the server choose: a fixed rate on regtest, spaced's estimate on mainnet
+  const feeRate = () => {
+    const value = Number(byId('fee-rate').value)
+    return current?.regtest || !value ? null : value
+  }
+  const isRegtest = () => Boolean(current?.regtest)
+  const confirmHint = () => (isRegtest() ? 'Mine a block to confirm it.' : 'It confirms once it is in a block.')
+  let current = null
+  let selectedWallet = remembered()
+  let managed = null       // the space open in the Manage view
+  let subdomainState = null
+  let lastSearch = ''
+  let filter = 'all'
+
+  function remembered() {
+    try { return localStorage.getItem('spaces-wallet') || '' } catch { return '' }
+  }
+  function remember(name) {
+    selectedWallet = name
+    try { localStorage.setItem('spaces-wallet', name) } catch {}
+  }
+
+  function el(tag, properties = {}, ...children) {
+    const node = Object.assign(document.createElement(tag), properties)
+    node.append(...children.filter((child) => child !== null && child !== undefined))
+    return node
+  }
+
+  async function api(path, body) {
+    const response = await fetch(path, body === undefined ? undefined : {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body),
+    })
+    const payload = await response.json()
+    if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`)
+    return payload
+  }
+
+  const sats = (amount) => `${amount.toLocaleString()} sats`
+  const btc = (amount) => `${(amount / SATS_PER_BTC).toFixed(8)} BTC`
+  const block = (height) => `block ${height.toLocaleString()}`
+  const shortId = (id) => `${id.slice(0, 10)}…${id.slice(-6)}`
+  const atName = (name) => (name.startsWith('@') ? name : `@${name}`)
+
+  function toast(text, kind = '') {
+    const node = el('div', {className: `toast ${kind}`.trim(), textContent: text})
+    byId('toasts').append(node)
+    if (kind !== 'busy') setTimeout(() => node.remove(), kind === 'bad' ? 9000 : 5000)
+    return node
+  }
+
+  // Runs one action behind a button: disables it, reports the outcome, refreshes.
+  async function run(button, busy, action) {
+    if (button) button.disabled = true
+    const working = toast(busy, 'busy')
+    try {
+      const message = await action()
+      working.remove()
+      if (message) toast(message)
+    } catch (error) {
+      working.remove()
+      toast(error.message, 'bad')
+    }
+    if (button) button.disabled = false
+    await refresh()
+  }
+
+  function describeEvents(events) {
+    return (events || []).map((event) => {
+      if (event.type === 'open') return `Opened ${event.space} at ${sats(event.initial_bid)}`
+      if (event.type === 'bid') return `Bid ${sats(event.current_bid)} on ${event.space}`
+      if (event.type === 'send') return `Sent ${sats(event.amount)}`
+      if (event.type === 'bidout') return `Prepared ${event.count} bid outputs`
+      if (event.type === 'renew') return `Updated ${event.space}`
+      if (event.type === 'commit') return `Committed to ${event.space}`
+      if (event.type === 'transfer') return `Transferred ${event.space}`
+      return event.space ? `${event.type} ${event.space}` : event.type
+    }).join(', ') || 'Payment'
+  }
+
+  function describeTransactions(transactions) {
+    return transactions.map((tx) => (tx.error ? `Failed: ${Object.values(tx.error).join('; ')}` : describeEvents(tx.events))).join('\n')
+  }
+
+  async function walletRequest(request) {
+    const response = await api('api/request', {wallet: selectedWallet, request, feeRate: feeRate()})
+    if (response.transactions.some((tx) => tx.error)) throw new Error(describeTransactions(response.transactions))
+    return response.transactions
+  }
+
+  // What a space's on-chain record means, in a registrar's terms
+  function spaceStatus(space, height, standing) {
+    const covenant = space.covenant || {}
+    if (covenant.type === 'transfer') {
+      return {key: 'registered', chip: 'Registered', tone: 'good', detail: `Renew before ${block(covenant.expire_height)}`}
+    }
+    if (covenant.type === 'bid') {
+      const bid = sats(covenant.total_burned)
+      if (covenant.claim_height == null) return {key: 'queued', chip: 'In queue', tone: 'info', detail: `Waiting to enter auction. Highest bid ${bid}`}
+      if (height >= covenant.claim_height) {
+        return {key: 'won', chip: standing === 'outbid' ? 'Auction ended' : 'Ready to register', tone: standing === 'outbid' ? '' : 'good', detail: `Auction ended. Winning bid ${bid}`, claimHeight: covenant.claim_height}
+      }
+      return {
+        key: 'auction', chip: standing === 'outbid' ? 'Outbid' : standing === 'winning' ? 'Winning' : 'In auction', tone: standing === 'outbid' ? 'bad' : 'warn',
+        detail: `Highest bid ${bid}. Ends at ${block(covenant.claim_height)}, ${(covenant.claim_height - height).toLocaleString()} blocks to go`,
+        claimHeight: covenant.claim_height,
+      }
+    }
+    return {key: 'other', chip: covenant.type || 'Unknown', tone: '', detail: ''}
+  }
+
+  function fillTable(id, headings, rows, empty) {
+    const table = byId(id)
+    if (!rows.length) {
+      table.replaceChildren(el('tr', {}, el('td', {className: 'empty', colSpan: headings.length || 1}, empty)))
+      return
+    }
+    const head = headings.length ? [el('tr', {}, ...headings.map((heading) => el('th', {textContent: heading, className: heading === '' ? 'actions' : ''})))] : []
+    table.replaceChildren(
+      ...head,
+      ...rows.map((cells) => el('tr', {}, ...cells.map((cell, index) => el('td', {className: index === cells.length - 1 && headings[index] === '' ? 'actions' : ''}, cell)))),
+    )
+  }
+
+  const chip = (text, tone = '') => el('span', {className: `chip ${tone}`.trim(), textContent: text})
+
+  function button(text, handler, className = '') {
+    const node = el('button', {type: 'button', className, textContent: text})
+    node.addEventListener('click', () => handler(node))
+    return node
+  }
+
+  const height = () => current?.bitcoin.blocks ?? 0
+  const wallet = () => (current?.wallet && !current.wallet.error ? current.wallet : null)
+
+  function mySpaces() {
+    const mine = wallet()
+    if (!mine) return []
+    return [
+      ...mine.spaces.pending.map((name) => ({name, standing: 'pending'})),
+      ...mine.spaces.winning.map((space) => ({name: space.name, standing: 'winning', space})),
+      ...mine.spaces.outbid.map((space) => ({name: space.name, standing: 'outbid', space})),
+      ...mine.spaces.owned.map((space) => ({name: space.name, standing: 'owned', space})),
+    ]
+  }
+
+  const mineTo = (target, name) => (node) => run(node, 'Mining…', async () => {
+    const mined = await api('api/mine', {toHeight: target})
+    return `Mined ${mined.mined.toLocaleString()} blocks. ${name} can be registered now.`
+  })
+  const register = (name) => (node) => run(node, `Registering ${name}…`, async () => {
+    await walletRequest({request: 'register', name})
+    return `${name} is being registered. ${confirmHint()}`
+  })
+
+  // ---- Find a space ----
+
+  function bidForm(name, label, minimum, type) {
+    const amount = el('input', {type: 'number', min: String(minimum), value: String(minimum), required: true})
+    const form = el('form', {className: 'row'},
+      el('label', {}, 'Your bid (sats)', amount),
+      el('button', {type: 'submit', textContent: label}),
+    )
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      run(event.submitter, type === 'open' ? `Opening an auction for ${name}…` : `Bidding on ${name}…`, async () => {
+        await walletRequest({request: type, name, amount: Number(amount.value)})
+        return type === 'open'
+          ? `You opened an auction for ${name}. ${confirmHint()}`
+          : `Your bid on ${name} was sent. ${confirmHint()}`
+      })
+    })
+    return form
+  }
+
+  function renderResult() {
+    const holder = byId('result')
+    if (!lastSearch || !current) return
+    const found = current.search
+    if (!found || found.name !== lastSearch) return
+    const name = found.name
+    const mine = mySpaces().find((entry) => entry.name === name)
+    const needsWallet = !selectedWallet ? el('p', {}, 'Create a wallet first, on the Wallet page.') : null
+    let icon = '✓', tone = 'good', title, text, action = null
+
+    if (mine?.standing === 'pending') {
+      icon = '…'; tone = 'info'; title = `${name} is waiting for a block`
+      text = `Your transaction is in the mempool. ${confirmHint()}`
+    } else if (!found.space) {
+      title = `${name} is available`
+      text = 'Nobody has opened an auction for it. Place the opening bid to start one.'
+      action = needsWallet || bidForm(name, 'Open auction', 1000, 'open')
+    } else {
+      const status = spaceStatus(found.space, height(), mine?.standing)
+      const burned = found.space.covenant.total_burned
+      if (status.key === 'registered') {
+        icon = mine ? '✓' : '×'; tone = mine ? 'good' : 'neutral'
+        title = mine ? `You own ${name}` : `${name} is taken`
+        text = status.detail
+        if (mine) action = button('Manage', () => { location.hash = `#/space/${name}` })
+      } else if (status.key === 'queued') {
+        icon = '⏳'; tone = 'info'
+        title = mine?.standing === 'winning' ? `You have the highest bid on ${name}` : `${name} is waiting to enter auction`
+        text = `${status.detail}. The 10 highest bids in the queue enter auction at the next rollout.`
+        if (mine?.standing !== 'winning') action = needsWallet || bidForm(name, 'Place bid', burned + 1, 'bid')
+      } else if (status.key === 'auction') {
+        icon = '⚑'; tone = 'warn'
+        title = mine?.standing === 'winning' ? `You're winning ${name}` : `${name} is in auction`
+        text = status.detail
+        action = mine?.standing === 'winning'
+          ? (isRegtest() ? button(`Mine to ${block(status.claimHeight)}`, mineTo(status.claimHeight, name), 'secondary') : null)
+          : needsWallet || bidForm(name, 'Place bid', burned + 1, 'bid')
+      } else if (status.key === 'won') {
+        icon = mine?.standing === 'winning' ? '✓' : '×'; tone = mine?.standing === 'winning' ? 'good' : 'neutral'
+        title = mine?.standing === 'winning' ? `You won ${name}` : `The auction for ${name} has ended`
+        text = mine?.standing === 'winning' ? `${status.detail}. Register it to make it yours.` : `${status.detail}. The winner hasn't registered it yet, so a higher bid can still take it.`
+        action = mine?.standing === 'winning' ? button('Register', register(name)) : needsWallet || bidForm(name, 'Place bid', burned + 1, 'bid')
+      } else {
+        icon = '?'; tone = 'neutral'; title = name; text = status.chip
+      }
+    }
+    holder.replaceChildren(el('div', {className: 'card result'},
+      el('div', {className: `icon ${tone}`, textContent: icon}),
+      el('div', {className: 'body'}, el('h2', {textContent: title}), el('p', {textContent: text}), action),
+    ))
+  }
+
+  async function search(name) {
+    lastSearch = atName(name.trim().toLowerCase())
+    try {
+      current.search = await api(`api/space?name=${encodeURIComponent(lastSearch)}`)
+      renderResult()
+    } catch (error) {
+      toast(error.message, 'bad')
+    }
+  }
+
+  // ---- My spaces ----
+
+  function renderPortfolio() {
+    const entries = mySpaces().filter((entry) => {
+      if (filter === 'all') return true
+      return filter === 'registered' ? entry.standing === 'owned' : entry.standing !== 'owned'
+    })
+    byId('spaces-lede').textContent = selectedWallet
+      ? `Spaces held by, or being bid on from, the wallet "${selectedWallet}".`
+      : 'Create a wallet on the Wallet page to start.'
+    const rows = entries.map((entry) => {
+      if (entry.standing === 'pending') {
+        return [el('span', {className: 'name', textContent: entry.name}), chip('Pending', 'info'), 'Waiting for a block to confirm it', '']
+      }
+      const status = spaceStatus(entry.space, height(), entry.standing)
+      const actions = el('span', {})
+      if (status.key === 'registered') actions.append(button('Manage', () => { location.hash = `#/space/${entry.name}` }, 'secondary small'))
+      if (status.key === 'auction' && entry.standing === 'winning' && isRegtest()) actions.append(button(`Mine to ${block(status.claimHeight)}`, mineTo(status.claimHeight, entry.name), 'secondary small'))
+      if (status.key === 'won' && entry.standing === 'winning') actions.append(button('Register', register(entry.name), 'small'))
+      if (entry.standing === 'outbid') actions.append(button('Bid again', () => { location.hash = '#/'; byId('search-name').value = entry.name.slice(1); search(entry.name) }, 'secondary small'))
+      return [el('span', {className: 'name', textContent: entry.name}), chip(status.chip, status.tone), status.detail, actions]
+    })
+    const empty = el('div', {}, selectedWallet ? 'No spaces here yet.' : 'No wallet yet.', el('br'),
+      button(selectedWallet ? 'Find a space' : 'Create a wallet', () => { location.hash = selectedWallet ? '#/' : '#/wallet' }))
+    fillTable('portfolio', ['Space', 'Status', 'Details', ''], rows, empty)
+  }
+
+  // ---- Manage a space ----
+
+  function renderManage() {
+    if (!managed) return
+    const entry = mySpaces().find((candidate) => candidate.name === managed)
+    byId('manage-crumb').textContent = managed
+    byId('manage-name').textContent = managed
+    const chipNode = byId('manage-chip')
+    if (!entry || !entry.space) {
+      chipNode.textContent = entry ? 'Pending' : 'Not in this wallet'
+      chipNode.className = 'chip'
+      byId('manage-facts').replaceChildren(el('div', {className: 'muted', textContent: entry ? 'Waiting for a block to confirm it.' : `The wallet "${selectedWallet}" does not hold ${managed}.`}))
+      byId('manage-json').textContent = ''
+      byId('subdomains-off').style.display = 'none'
+      byId('subdomains-on').style.display = 'none'
+      byId('subdomains-unavailable').style.display = 'none'
+      return
+    }
+    const status = spaceStatus(entry.space, height(), entry.standing)
+    chipNode.textContent = status.chip
+    chipNode.className = `chip ${status.tone}`
+    const fact = (label, value, mono) => el('div', {className: 'fact'}, el('div', {className: 'label', textContent: label}), el('div', {className: `value ${mono ? 'mono' : ''}`, textContent: value}))
+    const live = (subdomainState?.handles || []).filter((handle) => handle.status === 'live').length
+    byId('manage-facts').replaceChildren(
+      fact('Status', status.detail || status.chip),
+      fact('Held by wallet', selectedWallet),
+      fact('Subdomains', subdomainState?.available === false ? 'Regtest only' : subdomainState?.enabled ? `${live} live, ${subdomainState.handles.length - live} not yet` : subdomainState ? 'Off' : '…'),
+      fact('On-chain output', `${shortId(entry.space.txid)}:${entry.space.n}`, true),
+    )
+    byId('manage-json').textContent = JSON.stringify(entry.space, null, 2)
+    byId('subdomain-suffix').textContent = managed
+    renderSubdomains(status)
+  }
+
+  function renderSubdomains(status) {
+    const state = subdomainState
+    byId('subdomains-unavailable').style.display = state?.available === false ? 'block' : 'none'
+    if (!state || state.available === false) {
+      byId('subdomains-off').style.display = 'none'
+      byId('subdomains-on').style.display = 'none'
+      if (state) byId('subdomains-unavailable-text').textContent = state.reason
+      return
+    }
+    const on = state.enabled
+    byId('subdomains-off').style.display = on ? 'none' : 'block'
+    byId('subdomains-on').style.display = on ? 'block' : 'none'
+    if (!on) {
+      const registered = status.key === 'registered'
+      byId('subdomains-off-text').textContent = registered
+        ? `Give out names like alice${managed}. Turning this on takes one Bitcoin transaction. After that you add subdomains here and publish them to Bitcoin in batches.`
+        : `Subdomains become available once ${managed} is registered.`
+      byId('subdomains-enable').style.display = registered ? '' : 'none'
+      return
+    }
+    const pipeline = state.pipeline || {}
+    const steps = pipeline.steps || {}
+    const labels = [['local', 'Saved'], ['proving', 'Proved'], ['broadcast', 'Broadcast'], ['confirmed', 'Confirmed'], ['finalized', 'Final']]
+    byId('stepper').replaceChildren(...labels
+      .filter(([key]) => steps[key] !== 'skipped')
+      .map(([key, label]) => el('span', {className: pipeline.has_pending ? steps[key] || '' : '', textContent: label})))
+    const drafts = state.handles.filter((handle) => handle.status === 'draft').length
+    const publish = byId('publish')
+    publish.textContent = state.next.label || 'Nothing to publish'
+    publish.disabled = state.next.action === 'none'
+    byId('publish-message').textContent = state.next.action === 'none'
+      ? (state.handles.length ? 'Every subdomain is live on Bitcoin.' : 'Add a subdomain above to get started.')
+      : state.next.action === 'mine'
+        ? (state.next.blocks > 1 ? 'The commitment is confirmed. It becomes final after 150 blocks, and then more subdomains can be published.' : 'The commitment is in the mempool.')
+        : drafts ? `${drafts} subdomain${drafts === 1 ? '' : 's'} not published yet.` : (pipeline.message || '')
+
+    const tones = {draft: ['Not published', ''], publishing: ['Publishing', 'warn'], live: ['Live', 'good']}
+    fillTable('subdomains', ['Subdomain', 'Status', 'Owner key', ''], state.handles.map((handle) => {
+      const actions = el('span', {})
+      if (handle.status === 'draft') {
+        actions.append(button('Remove', (node) => run(node, `Removing ${handle.handle}…`, async () => {
+          await api('api/subdomains/remove', {wallet: selectedWallet, space: managed, label: handle.label})
+          return `${handle.handle} was removed.`
+        }), 'secondary small'))
+      } else {
+        actions.append(button('Certificate', (node) => run(node, 'Preparing the certificate…', async () => {
+          const certificate = await api(`api/subdomains/certificate?wallet=${encodeURIComponent(selectedWallet)}&handle=${encodeURIComponent(handle.handle)}`)
+          const link = el('a', {href: URL.createObjectURL(new Blob([JSON.stringify(certificate, null, 2)], {type: 'application/json'})), download: `${handle.handle}.cert.json`})
+          link.click()
+          return `Downloaded the certificate for ${handle.handle}.`
+        }), 'secondary small'))
+      }
+      return [
+        el('span', {className: 'name', textContent: handle.handle}),
+        chip(...tones[handle.status]),
+        el('span', {className: 'mono muted', textContent: shortId(handle.scriptPubkey), title: handle.scriptPubkey}),
+        actions,
+      ]
+    }), 'No subdomains yet.')
+  }
+
+  // ---- Wallet and developer ----
+
+  function renderWallet() {
+    const mine = wallet()
+    byId('wallet-balance').textContent = mine ? btc(mine.balance) : '–'
+    const syncing = /syncing/i.test(current?.wallet?.error || '')
+    byId('wallet-sync').textContent = mine
+      ? (mine.syncedTo === height() ? `Up to date at ${block(mine.syncedTo)}` : `Syncing, at ${block(mine.syncedTo)} of ${height().toLocaleString()}`)
+      : syncing ? 'Syncing…' : selectedWallet ? '' : 'No wallet yet. Create one below.'
+    byId('fund').disabled = !selectedWallet || !isRegtest()
+    for (const id of ['address-coin', 'address-space']) byId(id).disabled = !selectedWallet || Boolean(current?.spaced.error)
+    byId('send-to').placeholder = isRegtest() ? 'bcrt1…' : 'bc1…'
+    fillTable('activity', ['Block', 'What happened', 'Fee', 'Transaction'], mine ? mine.transactions.map((tx) => [
+      tx.block_height == null ? chip('Unconfirmed', 'warn') : tx.block_height.toLocaleString(),
+      describeEvents(tx.events),
+      tx.fee == null ? '' : sats(tx.fee),
+      el('span', {className: 'mono muted', textContent: shortId(tx.txid), title: tx.txid}),
+    ]) : [], 'No transactions yet.')
+  }
+
+  function renderDeveloper() {
+    const connect = current?.connect
+    if (!connect) return
+    fillTable('connect', [], [
+      ['spaced JSON-RPC', el('span', {className: 'mono', textContent: connect.spacedUrl})],
+      ['RPC username', el('span', {className: 'mono', textContent: connect.spacedCredentials[0]})],
+      ['RPC password', el('span', {className: 'mono', textContent: connect.spacedCredentials[1]})],
+      ['Bitcoin node', el('span', {className: 'mono', textContent: `${connect.bitcoinUrl} (${current.bitcoin.version || 'offline'})`})],
+    ], '')
+  }
+
+  // ---- Shell ----
+
+  function renderShell() {
+    const {bitcoin, spaced} = current
+    const problems = []
+    if (bitcoin.error) problems.push(`Bitcoin node: ${bitcoin.error}.`)
+    if (!current.supported) problems.push(`The Bitcoin node is on ${bitcoin.network}. This app supports regtest and mainnet only.`)
+    else if (spaced.error) problems.push(`The Spaces daemon isn't answering (${spaced.error}). It starts once the Bitcoin node is reachable.`)
+    if (!bitcoin.error && bitcoin.chain !== 'regtest' && bitcoin.initialBlockDownload) problems.push(`The Bitcoin node is still syncing (block ${bitcoin.blocks.toLocaleString()} of ${bitcoin.headers.toLocaleString()} known). Spaces catches up once it has.`)
+    if (current.wallet?.error && !/syncing/i.test(current.wallet.error)) problems.push(`Wallet ${current.wallet.name}: ${current.wallet.error}`)
+    const banner = byId('banner')
+    banner.style.display = problems.length ? 'block' : 'none'
+    banner.textContent = problems.join(' ')
+
+    const network = current.network || ''
+    document.body.classList.toggle('regtest', current.regtest)
+    document.body.classList.toggle('mainnet', network === 'mainnet')
+    byId('dev-network').textContent = network || 'Offline'
+    byId('dev-network').className = `network ${network}`
+    byId('dot-network').className = `dot ${current.supported && !bitcoin.error ? 'ok' : 'bad'}`
+    byId('dev-node').textContent = bitcoin.version || 'offline'
+    byId('dev-height').textContent = bitcoin.blocks == null ? '–' : bitcoin.blocks.toLocaleString()
+    const synced = !spaced.error && spaced.ready && spaced.height === bitcoin.blocks
+    byId('dev-spaced').textContent = spaced.error ? 'spaced offline' : synced ? 'spaced synced' : `spaced syncing (${(spaced.height ?? 0).toLocaleString()})`
+    byId('dot-spaced').className = `dot ${spaced.error ? 'bad' : synced ? 'ok' : ''}`
+    byId('dev-rollout').textContent = current.nextRollout == null ? '–' : (current.nextRollout - height()).toLocaleString()
+
+    const select = byId('wallet-select')
+    const options = current.wallets.length ? current.wallets : ['']
+    if (JSON.stringify([...select.options].map((option) => option.value)) !== JSON.stringify(options)) {
+      select.replaceChildren(...options.map((name) => el('option', {value: name, textContent: name || 'No wallet yet'})))
+    }
+    select.value = selectedWallet
+    byId('account-balance').textContent = wallet() ? btc(wallet().balance) : ''
+
+    fillTable('rollout', ['Space', 'Highest bid', ''], current.rollout.map((entry) => [
+      el('span', {className: 'name', textContent: entry.space}),
+      sats(entry.value),
+      button('View', () => { byId('search-name').value = entry.space.slice(1); search(entry.space); window.scrollTo({top: 0, behavior: 'smooth'}) }, 'secondary small'),
+    ]), 'No auctions are waiting. Search for a name above to open one.')
+  }
+
+  function render() {
+    renderShell()
+    renderResult()
+    renderPortfolio()
+    renderManage()
+    renderWallet()
+    renderDeveloper()
+  }
+
+  async function refresh() {
+    try {
+      const requested = selectedWallet
+      let state = await api(`api/state?wallet=${encodeURIComponent(requested)}`)
+      // Pick a wallet when none is selected yet, or the selected one is gone
+      if (!state.wallets.includes(selectedWallet)) remember(state.wallets[0] || '')
+      if (selectedWallet !== requested) state = await api(`api/state?wallet=${encodeURIComponent(selectedWallet)}`)
+      if (lastSearch) state.search = await api(`api/space?name=${encodeURIComponent(lastSearch)}`).catch(() => current?.search)
+      if (managed && selectedWallet) {
+        subdomainState = await api(`api/subdomains?wallet=${encodeURIComponent(selectedWallet)}&space=${encodeURIComponent(managed)}`).catch(() => subdomainState)
+      }
+      current = state
+      render()
+    } catch (error) {
+      const banner = byId('banner')
+      banner.style.display = 'block'
+      banner.textContent = `The dashboard can't reach its own server: ${error.message}`
+    }
+  }
+
+  function route() {
+    const [, section = '', name = ''] = location.hash.replace(/^#/, '').split('/')
+    const view = section === 'spaces' ? 'spaces' : section === 'space' ? 'manage' : section === 'wallet' ? 'wallet' : section === 'developer' ? 'developer' : 'find'
+    const opened = view === 'manage' ? decodeURIComponent(name) : null
+    if (opened !== managed) {
+      managed = opened
+      subdomainState = null
+      byId('subdomain-key').style.display = 'none'
+    }
+    for (const node of document.querySelectorAll('.view')) node.classList.toggle('active', node.id === `view-${view}`)
+    for (const link of document.querySelectorAll('nav a')) link.classList.toggle('active', link.dataset.view === (view === 'manage' ? 'spaces' : view))
+    refresh()
+  }
+  window.addEventListener('hashchange', route)
+
+  // ---- Events ----
+
+  byId('search').addEventListener('submit', (event) => {
+    event.preventDefault()
+    search(byId('search-name').value)
+  })
+
+  byId('wallet-select').addEventListener('change', (event) => {
+    remember(event.target.value)
+    subdomainState = null
+    refresh()
+  })
+
+  byId('mine-one').addEventListener('click', (event) => run(event.currentTarget, 'Mining…', async () => {
+    const mined = await api('api/mine', {blocks: 1})
+    return `Mined 1 block. Now at ${block(mined.height)}.`
+  }))
+  byId('mine-rollout').addEventListener('click', (event) => run(event.currentTarget, 'Mining…', async () => {
+    const mined = await api('api/mine', {toHeight: current.nextRollout})
+    return `Mined ${mined.mined.toLocaleString()} blocks. The rollout happened at ${block(mined.height)}.`
+  }))
+  byId('mine-many').addEventListener('submit', (event) => {
+    event.preventDefault()
+    run(event.submitter, 'Mining…', async () => {
+      const mined = await api('api/mine', {blocks: Number(byId('mine-count').value)})
+      return `Mined ${mined.mined.toLocaleString()} blocks. Now at ${block(mined.height)}.`
+    })
+  })
+
+  for (const node of document.querySelectorAll('#filters button')) {
+    node.addEventListener('click', () => {
+      filter = node.dataset.filter
+      for (const other of document.querySelectorAll('#filters button')) other.classList.toggle('active', other === node)
+      renderPortfolio()
+    })
+  }
+
+  for (const node of document.querySelectorAll('#tabs button')) {
+    node.addEventListener('click', () => {
+      for (const other of document.querySelectorAll('#tabs button')) other.classList.toggle('active', other === node)
+      for (const tab of document.querySelectorAll('.tab')) tab.classList.toggle('active', tab.id === `tab-${node.dataset.tab}`)
+    })
+  }
+
+  byId('subdomains-enable').addEventListener('click', (event) => run(event.currentTarget, `Turning on subdomains for ${managed}…`, async () => {
+    const response = await api('api/subdomains/enable', {wallet: selectedWallet, space: managed, feeRate: feeRate()})
+    if (response.transactions.some((tx) => tx.error)) throw new Error(describeTransactions(response.transactions))
+    return 'Sent. Mine a block and subdomains will be ready.'
+  }))
+
+  byId('subdomain-add').addEventListener('submit', (event) => {
+    event.preventDefault()
+    run(event.submitter, 'Adding…', async () => {
+      const added = await api('api/subdomains/add', {wallet: selectedWallet, space: managed, label: byId('subdomain-label').value})
+      byId('subdomain-label').value = ''
+      byId('subdomain-key-title').textContent = `Private key for ${added.handle}`
+      byId('subdomain-key-value').textContent = added.privateKey
+      byId('subdomain-key').style.display = 'block'
+      return `${added.handle} was added. Publish it to make it live.`
+    })
+  })
+
+  byId('publish').addEventListener('click', (event) => {
+    const next = subdomainState?.next
+    if (!next || next.action === 'none') return
+    if (next.action === 'mine') {
+      run(event.currentTarget, 'Mining…', async () => {
+        const mined = await api('api/mine', {blocks: next.blocks})
+        return `Mined ${mined.mined.toLocaleString()} block${mined.mined === 1 ? '' : 's'}.`
+      })
+      return
+    }
+    run(event.currentTarget, 'Publishing to Bitcoin…', async () => {
+      // Proving can outlast one request, so keep asking until it has moved on
+      for (;;) {
+        const published = await api('api/subdomains/publish', {wallet: selectedWallet, space: managed, feeRate: feeRate()})
+        if (published.state !== 'proving') return published.txid ? 'The commitment was broadcast. Mine a block to confirm it.' : 'Nothing left to publish.'
+      }
+    })
+  })
+
+  byId('transfer').addEventListener('submit', (event) => {
+    event.preventDefault()
+    run(event.submitter, `Transferring ${managed}…`, async () => {
+      await walletRequest({request: 'transfer', spaces: [managed], to: byId('transfer-to').value.trim()})
+      byId('transfer-to').value = ''
+      return `${managed} is on its way. ${confirmHint()}`
+    })
+  })
+
+  byId('fund').addEventListener('click', (event) => run(event.currentTarget, 'Mining 101 blocks…', async () => {
+    await api('api/fund', {wallet: selectedWallet})
+    return 'Funded. The balance updates once the wallet has caught up.'
+  }))
+
+  for (const [id, kind] of [['address-coin', 'Coin'], ['address-space', 'Space']]) {
+    byId(id).addEventListener('click', (event) => run(event.currentTarget, 'Getting an address…', async () => {
+      const {address} = await api('api/address', {wallet: selectedWallet, kind})
+      byId('address-out').textContent = address
+      return ''
+    }))
+  }
+
+  byId('send').addEventListener('submit', (event) => {
+    event.preventDefault()
+    run(event.submitter, 'Sending…', async () => {
+      await walletRequest({request: 'send', to: byId('send-to').value.trim(), amount: Number(byId('send-amount').value)})
+      return `Sent. ${confirmHint()}`
+    })
+  })
+
+  byId('wallet-create').addEventListener('submit', (event) => {
+    event.preventDefault()
+    run(event.submitter, 'Creating the wallet…', async () => {
+      const created = await api('api/wallets', {name: byId('wallet-name').value.trim()})
+      remember(created.name)
+      byId('wallet-name').value = ''
+      byId('mnemonic-title').textContent = `Recovery phrase for "${created.name}"`
+      byId('mnemonic-words').textContent = created.mnemonic
+      byId('mnemonic').style.display = 'block'
+      return `Created the wallet "${created.name}".`
+    })
+  })
+
+  byId('console').addEventListener('submit', async (event) => {
+    event.preventDefault()
+    const output = byId('console-output')
+    output.style.display = 'block'
+    try {
+      const params = JSON.parse(byId('console-params').value)
+      const {result} = await api('api/rpc', {method: byId('console-method').value.trim(), params})
+      output.textContent = JSON.stringify(result, null, 2)
+    } catch (error) {
+      output.textContent = `Error: ${error.message}`
+    }
+  })
+
+  route()
+  setInterval(refresh, 4000)
+</script>
+</body>
+</html>

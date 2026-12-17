@@ -1,0 +1,60 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: nicktee-spaces_dashboard_1
+      APP_PORT: 8080
+
+  # No `ports:` on purpose. spaced is reachable by the dashboard and other apps
+  # over Umbrel's app network and is not published on the device.
+  #
+  # The APP_BITCOIN_* values come from whichever app is chosen as this app's
+  # Bitcoin dependency. spaced runs on that node's network (regtest or
+  # mainnet), with separate state for each network and each node.
+  spaced:
+    image: ghcr.io/ntheile/nicktee-spaces:0.5.0
+    user: "1000:1000"
+    restart: on-failure
+    # spaced shuts down cleanly on SIGINT only
+    stop_signal: SIGINT
+    stop_grace_period: 1m
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+    environment:
+      SPACES_NETWORK: $APP_BITCOIN_NETWORK
+      BITCOIN_RPC_HOST: $APP_BITCOIN_NODE_IP
+      BITCOIN_RPC_PORT: $APP_BITCOIN_RPC_PORT
+      BITCOIN_RPC_USER: $APP_BITCOIN_RPC_USER
+      BITCOIN_RPC_PASS: $APP_BITCOIN_RPC_PASS
+      SPACED_RPC_USER: $APP_NICKTEE_SPACES_RPC_USER
+      SPACED_RPC_PASS: $APP_NICKTEE_SPACES_RPC_PASS
+      SPACED_RPC_PORT: $APP_NICKTEE_SPACES_RPC_PORT
+    networks:
+      default:
+        ipv4_address: $APP_NICKTEE_SPACES_NODE_IP
+
+  dashboard:
+    image: ghcr.io/ntheile/nicktee-spaces:0.5.0
+    user: "1000:1000"
+    restart: on-failure
+    entrypoint: ["python3", "/opt/spaces-dashboard/server.py"]
+    # On regtest the dashboard runs subs, which keeps each wallet's subdomains
+    # next to spaced's state for the same Bitcoin node
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+    environment:
+      SPACED_RPC_HOST: $APP_NICKTEE_SPACES_NODE_IP
+      SPACED_RPC_PORT: $APP_NICKTEE_SPACES_RPC_PORT
+      SPACED_RPC_USER: $APP_NICKTEE_SPACES_RPC_USER
+      SPACED_RPC_PASS: $APP_NICKTEE_SPACES_RPC_PASS
+      # The same Bitcoin node spaced uses. The dashboard reads its network and,
+      # on regtest only, mines blocks on it.
+      BITCOIN_RPC_HOST: $APP_BITCOIN_NODE_IP
+      BITCOIN_RPC_PORT: $APP_BITCOIN_RPC_PORT
+      BITCOIN_RPC_USER: $APP_BITCOIN_RPC_USER
+      BITCOIN_RPC_PASS: $APP_BITCOIN_RPC_PASS
+      UI_PORT: 8080
+    networks:
+      default:
+        ipv4_address: $APP_NICKTEE_SPACES_DASHBOARD_IP

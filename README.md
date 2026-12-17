@@ -120,6 +120,7 @@ For updates, pull the new commit on your computer and repeat the archive transfe
 | --- | --- |
 | `dev-install.sh <app id> [--update]` | Builds the app's images on this machine and installs the app on a local umbrel-dev instance. Nothing is pushed |
 | `build-image.sh --dev\|--publish <image>` | Builds one image from `images/<image>` for the dev instance, or for amd64 and arm64 and pushes it |
+| `release.sh` | Publishes changed images, pins and commits them, checks they are public and pushes the store to GitHub |
 | `publish.sh [image...]` | Publishes images and pins the apps' compose files to the pushed digests |
 | `check-sensitive.sh [--images]` | Searches the files git would publish for personal paths, private addresses, emails, keys and passwords |
 
@@ -127,15 +128,13 @@ For updates, pull the new commit on your computer and repeat the archive transfe
 
 The apps that use an image from `images/` refer to `ghcr.io/ntheile/<image>`. They can't be installed from this store until those images are pushed and pinned.
 
-1. Bump `images/<image>/VERSION` and the app's `umbrel-app.yml` version for anything that changed.
-2. Run `docker login ghcr.io` with a token that has `write:packages`.
-3. Set the sources the Bitcoin Core 29.6 builds need. Neither branch is public, and only the pinned commits are read, through `git archive`:
+1. Bump `images/<image>/VERSION` and the app's `umbrel-app.yml` version for anything that changed, and commit.
+2. Set the sources the Bitcoin Core 29.6 builds need. Neither branch is public, and only the pinned commits are read, through `git archive`:
 
    ```sh
    export BITCOIN_BACKPORTS_SRC=/path/to/bitcoin        # holds the pinned 29.x-backports commit
    export UMBREL_BITCOIN_SRC=/path/to/umbrel-bitcoin    # holds the pinned bitcoin-core-29.6 commit
    ```
 
-4. Run `scripts/publish.sh`. It builds every image for linux/amd64 and linux/arm64, pushes it, rewrites the compose files to the pushed digests and runs `scripts/check-sensitive.sh`.
-5. On GitHub, make each new package public (**Package settings → Change visibility**) so Umbrel can pull it without logging in.
-6. Review `git diff`, then commit and push.
+3. Run `scripts/release.sh`, with `GHCR_TOKEN_FILE` pointing at a file that holds a GitHub token with `write:packages` unless you are already logged in to ghcr.io. It builds every changed image for linux/amd64 and linux/arm64, pushes it, pins the compose files to the pushed digests, runs `scripts/check-sensitive.sh`, commits the pins and pushes to GitHub.
+4. The first time an image is published, GitHub makes its package private, and there is no API to change that. The script stops and lists the package settings pages: choose **Change visibility → Public** on each, then run it again. It skips the images that are already published.

@@ -9,7 +9,10 @@
 # an arm64 image doesn't need emulation.
 
 ARG RUST_IMAGE=rust:1.96.1-trixie@sha256:1f0dbad1df66647807e6952d1db85d0b2bda7606cb2139d82517e4f009967376
-ARG RUNTIME_IMAGE=debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+# Python runs the start-up checks and the dashboard. Python's own image is
+# Debian trixie with Python installed, so the final stage runs nothing on the
+# target platform and arm64 builds without emulation.
+ARG RUNTIME_IMAGE=python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 
 # https://github.com/spacesprotocol/spaces, main at the v0.5.0 release
 ARG SPACES_REPO=https://github.com/spacesprotocol/spaces.git
@@ -116,12 +119,6 @@ RUN --mount=type=bind,from=spaces,source=/out,target=/tmp/spaces-built \
 FROM ${RUNTIME_IMAGE}
 ARG SPACES_COMMIT
 ARG SUBS_COMMIT
-
-# Python runs the start-up checks and the dashboard. Nothing else needs a package.
-RUN set -eux; \
-    apt-get update; \
-    apt-get install --yes --no-install-recommends python3; \
-    rm -rf /var/lib/apt/lists/*
 
 COPY --from=spaces /out/ /usr/local/bin/
 COPY --from=subs /out/ /usr/local/bin/

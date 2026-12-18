@@ -9,7 +9,7 @@ services:
   # No `ports:` on purpose. The node is reachable by other apps over Umbrel's
   # app network and is not published on the device or the network around it.
   node:
-    image: ghcr.io/ntheile/nicktee-rbitcoin:0.10.2-1
+    image: ghcr.io/ntheile/nicktee-rbitcoin:0.10.2-1@sha256:50c7699e17f0bad126cc59a4c524cca46e6c946ccaf04aa2f827a9f39da1f85c
     user: "1000:1000"
     restart: unless-stopped
     # The node flushes its store on SIGTERM, which Docker's 10s default can cut short
@@ -30,7 +30,7 @@ services:
   # The status page. It saves the network in data/network, which the node
   # container watches, so it needs no access to Docker.
   ui:
-    image: ghcr.io/ntheile/nicktee-rbitcoin:0.10.2-1
+    image: ghcr.io/ntheile/nicktee-rbitcoin:0.10.2-1@sha256:50c7699e17f0bad126cc59a4c524cca46e6c946ccaf04aa2f827a9f39da1f85c
     user: "1000:1000"
     restart: unless-stopped
     entrypoint: ["python3", "/opt/rbitcoin-ui/server.py"]

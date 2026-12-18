@@ -13,7 +13,7 @@ services:
   # Bitcoin dependency. spaced runs on that node's network (regtest or
   # mainnet), with separate state for each network and each node.
   spaced:
-    image: ghcr.io/ntheile/nicktee-spaces:0.5.0
+    image: ghcr.io/ntheile/nicktee-spaces:0.5.0@sha256:9b54b89eee6100bff437a64c49fb525e32e7a613c3b4f494acadf2357e5c36cc
     user: "1000:1000"
     restart: on-failure
     # spaced shuts down cleanly on SIGINT only
@@ -35,7 +35,7 @@ services:
         ipv4_address: $APP_NICKTEE_SPACES_NODE_IP
 
   dashboard:
-    image: ghcr.io/ntheile/nicktee-spaces:0.5.0
+    image: ghcr.io/ntheile/nicktee-spaces:0.5.0@sha256:9b54b89eee6100bff437a64c49fb525e32e7a613c3b4f494acadf2357e5c36cc
     user: "1000:1000"
     restart: on-failure
     entrypoint: ["python3", "/opt/spaces-dashboard/server.py"]

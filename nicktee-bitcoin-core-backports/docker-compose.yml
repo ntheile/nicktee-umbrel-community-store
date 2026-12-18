@@ -10,7 +10,7 @@ services:
   # app network and is not published on the device or the network around it,
   # so it never clashes with the Bitcoin Node app's 8332 and 8333.
   node:
-    image: ghcr.io/ntheile/nicktee-bitcoin-core-backports:29.6.0-1
+    image: ghcr.io/ntheile/nicktee-bitcoin-core-backports:29.6.0-1@sha256:730453d97d982cf1f1bca45d13f4ed0be7d8fc911bd107e760fde91070ff47de
     user: "1000:1000"
     restart: on-failure
     # bitcoind flushes its databases on SIGTERM, which Docker's 10s default can cut short
@@ -40,7 +40,7 @@ services:
   # The status page. It saves the network in data/app/settings.json, so it
   # needs no access to Docker.
   ui:
-    image: ghcr.io/ntheile/nicktee-bitcoin-core-backports:29.6.0-1
+    image: ghcr.io/ntheile/nicktee-bitcoin-core-backports:29.6.0-1@sha256:730453d97d982cf1f1bca45d13f4ed0be7d8fc911bd107e760fde91070ff47de
     user: "1000:1000"
     restart: on-failure
     entrypoint: ["python3", "/opt/bitcoin-ui/server.py"]

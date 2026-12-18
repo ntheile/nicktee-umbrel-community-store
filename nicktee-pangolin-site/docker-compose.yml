@@ -9,7 +9,7 @@ services:
   # The settings page. It writes the site credentials to the data folder and
   # holds no tunnel itself.
   page:
-    image: ghcr.io/ntheile/nicktee-pangolin-site:0.24.3-1
+    image: ghcr.io/ntheile/nicktee-pangolin-site:0.24.3-1@sha256:8fb5bef9e1e98a7e33a5f20f48f441c58087d1ba6c556972856013050199e04d
     restart: unless-stopped
     stop_grace_period: 1s
     entrypoint: ["busybox-extras", "httpd", "-f", "-p", "8080", "-h", "/opt/umbrel/www"]
@@ -23,7 +23,7 @@ services:
   # published. It sits on Umbrel's app network, where it can reach every app
   # and the device itself.
   connector:
-    image: ghcr.io/ntheile/nicktee-pangolin-site:0.24.3-1
+    image: ghcr.io/ntheile/nicktee-pangolin-site:0.24.3-1@sha256:8fb5bef9e1e98a7e33a5f20f48f441c58087d1ba6c556972856013050199e04d
     restart: unless-stopped
     stop_grace_period: 5s
     entrypoint: ["/opt/umbrel/run.sh"]

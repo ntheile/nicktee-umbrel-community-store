@@ -7,7 +7,7 @@ services:
       APP_PORT: 3000
 
   app:
-    image: ghcr.io/ntheile/nicktee-bitcoin-node:1.5.0-core29.6-1
+    image: ghcr.io/ntheile/nicktee-bitcoin-node:1.5.0-core29.6-1@sha256:0fa76a3c33fb5eecf90ead71a67b0e39686902c836bd0253d0682612d4912c99
     user: "1000:1000"
     restart: on-failure
     stop_grace_period: 15m30s

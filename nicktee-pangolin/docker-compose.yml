@@ -9,13 +9,14 @@ services:
   # Runs before every start: writes Pangolin's and Traefik's configuration from
   # the settings saved on the app page and makes the certificates
   init:
-    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.28.3-1@sha256:64a8b6cc96b00f1d566e62e03aa172d9a90274758d64989ea00ce8da5c9ef339
+    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.28.3-2
     restart: "no"
     network_mode: none
     entrypoint: ["sh", "/opt/umbrel/init.sh"]
     volumes:
       - ${APP_DATA_DIR}/data/config:/data/config
       - ${APP_DATA_DIR}/data/settings:/settings:ro
+      - ${APP_DATA_DIR}/data/integrations:/data/integrations
     environment:
       WG_PORT: $APP_NICKTEE_PANGOLIN_WG_PORT
       WG_CLIENTS_PORT: $APP_NICKTEE_PANGOLIN_WG_CLIENTS_PORT
@@ -87,12 +88,16 @@ services:
     volumes:
       - ${APP_DATA_DIR}/data/config/traefik:/etc/traefik:ro
       - ${APP_DATA_DIR}/data/config/letsencrypt:/letsencrypt
+      # Written only when CrowdSec or Fail2Ban is turned on
+      - ${APP_DATA_DIR}/data/integrations/traefik-log:/var/log/traefik
+      - ${APP_DATA_DIR}/data/integrations/fail2ban:/var/lib/fail2ban
 
   # The app page: domain and certificate settings, dashboard address, setup
-  # token and certificate authority. It reads Pangolin's data and writes only
-  # the settings file.
+  # token, certificate authority and optional integrations. It reads Pangolin's
+  # data and writes only the settings folder. It is on both networks to pass
+  # Middleware Manager's interface through to Umbrel's sign-in.
   page:
-    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.28.3-1@sha256:64a8b6cc96b00f1d566e62e03aa172d9a90274758d64989ea00ce8da5c9ef339
+    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.28.3-2
     restart: unless-stopped
     stop_grace_period: 1s
     entrypoint: ["node", "/opt/umbrel/page/server.js"]
@@ -108,6 +113,141 @@ services:
     networks:
       default:
         ipv4_address: $APP_NICKTEE_PANGOLIN_PAGE_IP
+      pangolin: {}
+
+  # Optional integrations. exports.sh starts only the profiles turned on on the
+  # app page, so nothing below is downloaded or run otherwise. None of these
+  # publishes a port or joins Umbrel's app network.
+
+  middleware-manager:
+    image: hhftechnology/middleware-manager:v5.2.0@sha256:eb18eb94071a182603ad06b8458eea582f5d0358ad2cb9e889a136f83e4b6af9
+    profiles: [middleware-manager]
+    restart: unless-stopped
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    volumes:
+      - ${APP_DATA_DIR}/data/integrations/middleware-manager/data:/data
+      - ${APP_DATA_DIR}/data/integrations/middleware-manager/config:/app/config
+      - ${APP_DATA_DIR}/data/integrations/middleware-manager/secrets:/run/secrets:ro
+      # Traefik's configuration, for plugins and client certificates
+      - ${APP_DATA_DIR}/data/config/traefik:/etc/traefik
+    # Hides the app's certificate authority key from it
+    tmpfs:
+      - /etc/traefik/certs
+    environment:
+      ACTIVE_DATA_SOURCE: pangolin
+      PANGOLIN_API_URL: http://pangolin:3001/api/v1
+      TRAEFIK_API_URL: http://gerbil:8080
+      TRAEFIK_STATIC_CONFIG_PATH: /etc/traefik/traefik_config.yml
+      ADMIN_TOKEN_FILE: /run/secrets/admin_token
+    networks:
+      pangolin:
+        aliases:
+          - middleware-manager
+
+  crowdsec:
+    image: crowdsecurity/crowdsec:v1.8.3@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42
+    profiles: [crowdsec]
+    restart: unless-stopped
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    volumes:
+      - ${APP_DATA_DIR}/data/integrations/crowdsec/config:/etc/crowdsec
+      - ${APP_DATA_DIR}/data/integrations/crowdsec/acquis.d:/etc/crowdsec/acquis.d:ro
+      - ${APP_DATA_DIR}/data/integrations/crowdsec/data:/var/lib/crowdsec/data
+      - ${APP_DATA_DIR}/data/integrations/crowdsec/secrets:/run/secrets:ro
+      - ${APP_DATA_DIR}/data/integrations/traefik-log:/var/log/traefik:ro
+    environment:
+      COLLECTIONS: crowdsecurity/traefik crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules
+      # The community network is a choice of its own on the app page
+      DISABLE_ONLINE_API: $APP_NICKTEE_PANGOLIN_CROWDSEC_OFFLINE
+    networks:
+      pangolin:
+        aliases:
+          - crowdsec
+
+  # Keeps the access log Traefik writes for CrowdSec from filling the disk
+  access-log:
+    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.28.3-2
+    profiles: [crowdsec]
+    restart: unless-stopped
+    stop_grace_period: 1s
+    network_mode: none
+    entrypoint: ["node", "/opt/umbrel/rotate-log.js"]
+    volumes:
+      - ${APP_DATA_DIR}/data/integrations/traefik-log:/var/log/traefik
+
+  modsecurity:
+    image: owasp/modsecurity-crs:4.25.3-nginx-alpine-202612220412-lts@sha256:a382a12313fd81319d83d15450288828a21ef62bfd5247d44a9f9d622a7f1c44
+    profiles: [modsecurity]
+    restart: unless-stopped
+    depends_on:
+      modsecurity-ok:
+        condition: service_started
+    environment:
+      BACKEND: http://modsecurity-ok:8080
+    networks:
+      pangolin:
+        aliases:
+          - modsecurity
+
+  # Where ModSecurity sends the requests it approves: answers 200 to everything
+  modsecurity-ok:
+    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.28.3-2
+    profiles: [modsecurity]
+    restart: unless-stopped
+    stop_grace_period: 1s
+    entrypoint: ["node", "/opt/umbrel/waf-ok.js"]
+    networks:
+      pangolin:
+        aliases:
+          - modsecurity-ok
+
+  sablier:
+    image: sablierapp/sablier:1.22.2@sha256:407cb046b6b155bbc0f9b007ef36e5d77569e319478e8eb7561f607f29455f53
+    profiles: [sablier]
+    restart: unless-stopped
+    depends_on:
+      docker-gate:
+        condition: service_started
+    command:
+      - start
+      - --provider.name=docker
+      # Leave containers alone until someone has visited them through Pangolin
+      - --provider.auto-stop-on-startup=false
+    environment:
+      DOCKER_HOST: tcp://docker-gate:2375
+    networks:
+      pangolin:
+        aliases:
+          - sablier
+      docker-gate: {}
+
+  # Lets Sablier list, start and stop the containers entered on the app page,
+  # and refuses every other Docker request
+  docker-gate:
+    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.28.3-2
+    profiles: [sablier]
+    restart: unless-stopped
+    stop_grace_period: 1s
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    entrypoint: ["node", "/opt/umbrel/docker-gate.js"]
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${APP_DATA_DIR}/data/integrations/sablier:/groups:ro
+    networks:
+      docker-gate:
+        aliases:
+          - docker-gate
 
 networks:
   pangolin: {}
+  docker-gate:
+    internal: true

@@ -18,6 +18,10 @@ cd "${STORE_ROOT}"
 
 # Reviewed lines that match a pattern but are fine to publish (extended regex)
 ALLOW='umbrel@umbrel\.local|^scripts/lib\.sh:|noreply@anthropic\.com|store@localhost|codex@localhost|you@example\.com|admin@example\.com|scripts/check-sensitive\.sh'
+# Pangolin's integrations: the private ranges that are never blocked, and mounts
+# and files named after secrets that hold no value
+ALLOW+="|integrations\\.js:[0-9]+:.*\\['127\\.0\\.0\\.0/8', '10\\.0\\.0\\.0/8', '172\\.16\\.0\\.0/12', '192\\.168\\.0\\.0/16'"
+ALLOW+='|/data/integrations/(middleware-manager|crowdsec)/secrets:/run/secrets:ro$|ADMIN_TOKEN_FILE: /run/secrets/admin_token$'
 
 mapfile -t files < <(git ls-files --cached --others --exclude-standard -- . ':!:*.png' ':!:*.jpg' ':!:*.ico' | sort --unique)
 [[ "${#files[@]}" -gt 0 ]] || die "No files to check"

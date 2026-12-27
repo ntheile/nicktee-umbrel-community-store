@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pangolin</title>
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="umbrel/icon.svg">
 <style>
 	:root { color-scheme: dark; --bg: #121214; --card: #1c1c20; --line: #2c2c33; --text: #ececf1; --dim: #9a9aa6; --accent: #f36117; --ok: #3ecf8e; --warn: #f5b942; }
 	* { box-sizing: border-box; }
@@ -33,8 +33,8 @@
 	button, a.button { font: inherit; font-weight: 600; color: #fff; background: var(--accent); border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; text-decoration: none; white-space: nowrap; display: inline-block; }
 	button.quiet, a.quiet { background: transparent; color: var(--text); border: 1px solid var(--line); }
 	.actions { display: flex; gap: 10px; align-items: center; margin-top: 18px; flex-wrap: wrap; }
-	#message { color: var(--dim); }
-	#message.error { color: #ff7a7a; }
+	#message, #integrations-message { color: var(--dim); }
+	#message.error, #integrations-message.error { color: #ff7a7a; }
 	table { width: 100%; border-collapse: collapse; margin: 0 0 12px; font-size: 14px; }
 	th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 	th { color: var(--dim); font-weight: 600; }
@@ -43,12 +43,22 @@
 	.state { display: inline-block; font-size: 13px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); }
 	.state.ok { color: var(--ok); border-color: var(--ok); }
 	.state.warn { color: var(--warn); border-color: var(--warn); }
+	details { border-top: 1px solid var(--line); padding: 12px 0; }
+	details:last-of-type { border-bottom: 1px solid var(--line); }
+	summary { cursor: pointer; font-weight: 600; }
+	summary small { font-weight: 400; color: var(--dim); }
+	summary .state { margin-left: 6px; }
+	details > div { padding: 10px 0 4px; }
+	input[type=password], input[type=number], select, textarea { width: 100%; font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); background: #101012; border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; }
+	textarea { min-height: 76px; resize: vertical; }
+	.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 14px; }
+	p.caution { color: var(--warn); }
 	[hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <main>
-	<h1><img src="icon.svg" alt="">Pangolin</h1>
+	<h1><img src="umbrel/icon.svg" alt="">Pangolin</h1>
 	<p>Self-hosted tunnelled reverse proxy. <span class="state" id="state">Checking…</span></p>
 
 	<section class="card notice" id="restart" hidden>
@@ -123,8 +133,135 @@
 	<section class="card" id="ca" hidden>
 		<h2>Certificate authority</h2>
 		<p>This server signs its own certificates. Install this certificate authority on the devices that use the dashboard, and paste it into each site connector.</p>
-		<a class="button quiet" href="ca.crt">Download certificate authority</a>
+		<a class="button quiet" href="umbrel/ca.crt">Download certificate authority</a>
 	</section>
+
+	<form class="card" id="integrations" autocomplete="off">
+		<h2>Integrations <small style="font-weight:400;color:var(--dim)">(optional)</small></h2>
+		<p>Badger, which connects Traefik to Pangolin's sign-in, is always on. Everything below is off until you turn it on. Plugins and services are downloaded at the next start, which then takes longer. If a plugin can't be loaded, Traefik turns off every plugin, Badger included, and resources stop answering: turn the integration off here and restart.</p>
+		<p>The app never makes up keys or tokens. Enter your own; a password manager can generate them.</p>
+
+		<details id="i-middlewareManager">
+			<summary>Middleware Manager <small>adds middlewares to single resources</small> <span class="state" data-state="middlewareManager"></span></summary>
+			<div>
+				<p>A web interface that attaches rate limits, headers, forward authentication and the integrations below to the resources you pick. The integrations appear there under the names shown here, such as <code>oidc@file</code>. Middlewares you attach run before Pangolin's sign-in.</p>
+				<label class="choice"><input type="checkbox" name="middlewareManager.enabled"><span>Turn on Middleware Manager</span></label>
+				<label>Admin token <small>at least 16 characters; you sign in to Middleware Manager with it</small></label>
+				<input type="password" name="middlewareManager.adminToken" autocomplete="new-password">
+				<p id="manager-link" style="margin-top:12px" hidden><a class="button" href="/resources" target="_blank" rel="noreferrer">Open Middleware Manager</a></p>
+			</div>
+		</details>
+
+		<details id="i-crowdsec">
+			<summary>CrowdSec <small>blocks attackers found in Traefik's log</small> <span class="state" data-state="crowdsec"></span></summary>
+			<div>
+				<p>Runs the CrowdSec engine, writes Traefik's access log for it, and loads the bouncer plugin, <code>crowdsec@file</code>. Private addresses are never blocked. If CrowdSec stops answering, visitors from the internet get error 403.</p>
+				<label class="choice"><input type="checkbox" name="crowdsec.enabled"><span>Turn on CrowdSec</span></label>
+				<label>Bouncer key <small>at least 16 characters; shared by Traefik and CrowdSec, you won't need it again</small></label>
+				<input type="password" name="crowdsec.bouncerKey" autocomplete="new-password">
+				<label>Applies to</label>
+				<select name="crowdsec.scope"><option value="all">Every resource and the dashboard</option><option value="selected">Only resources I pick in Middleware Manager</option></select>
+				<label class="choice"><input type="checkbox" name="crowdsec.appsec"><span>Inspect requests for known attacks <small>CrowdSec AppSec. Can block unusual but harmless requests.</small></span></label>
+				<label class="choice"><input type="checkbox" name="crowdsec.community"><span>Join the CrowdSec community network <small>Registers this server with CrowdSec, sends it the addresses that attacked you, and receives its blocklist.</small></span></label>
+			</div>
+		</details>
+
+		<details id="i-geo">
+			<summary>Geo-blocking <small>by the visitor's country</small> <span class="state" data-state="geo"></span></summary>
+			<div>
+				<p>Pangolin has its own country rules, set per resource in its dashboard, so choose one kind. Using both would check every visitor twice.</p>
+				<label class="choice"><input type="radio" name="geo.mode" value="off"><span>Off</span></label>
+				<label class="choice"><input type="radio" name="geo.mode" value="native"><span>Pangolin's own rules <small>(recommended)</small><small>Looks countries up on this Umbrel. Needs a GeoLite2 Country database.</small></span></label>
+				<label class="choice"><input type="radio" name="geo.mode" value="plugin"><span>GeoBlock plugin <small>(Pangolin calls this legacy)</small><small>Sends each new visitor's IP address to get.geojs.io. Visitors whose country isn't known are blocked, also while that service is down.</small></span></label>
+				<div id="geo-native">
+					<label>Country database <small id="geo-database"></small></label>
+					<div class="row"><input type="file" id="geo-file" accept=".mmdb"><button class="quiet" type="button" id="geo-upload">Upload</button></div>
+					<p style="margin-top:8px">Get <code>GeoLite2-Country.mmdb</code> from MaxMind with a free account. Upload a new copy now and then, because addresses move between countries.</p>
+				</div>
+				<div id="geo-plugin">
+					<div class="columns">
+						<div><label>Countries are</label><select name="geo.list"><option value="allow">Allowed, all others blocked</option><option value="block">Blocked, all others allowed</option></select></div>
+						<div><label>Country codes <small>such as DE, US</small></label><input type="text" name="geo.countries" spellcheck="false"></div>
+					</div>
+					<label>Applies to</label>
+					<select name="geo.scope"><option value="all">Every resource and the dashboard</option><option value="selected">Only resources I pick in Middleware Manager</option></select>
+					<p class="caution" style="margin-top:8px">With every resource chosen, site connectors in a blocked country can't connect either.</p>
+				</div>
+				<p class="caution" id="geo-duplicate" hidden></p>
+			</div>
+		</details>
+
+		<details id="i-fail2ban">
+			<summary>Fail2Ban <small>blocks addresses after repeated failures</small> <span class="state" data-state="fail2ban"></span></summary>
+			<div>
+				<p>Counts error answers per address and blocks the address for a while, as <code>fail2ban@file</code>. Private addresses are never blocked. Bans survive a restart.</p>
+				<label class="choice"><input type="checkbox" name="fail2ban.enabled"><span>Turn on Fail2Ban</span></label>
+				<div class="columns">
+					<div><label>Block at this many failures</label><input type="number" min="2" max="1000" name="fail2ban.maxRetry"></div>
+					<div><label>Within</label><input type="text" name="fail2ban.findTime" spellcheck="false"></div>
+					<div><label>Block for</label><input type="text" name="fail2ban.banTime" spellcheck="false"></div>
+					<div><label>Failure status codes</label><input type="text" name="fail2ban.statusCodes" spellcheck="false"></div>
+				</div>
+				<label>Applies to</label>
+				<select name="fail2ban.scope"><option value="all">Every resource and the dashboard</option><option value="selected">Only resources I pick in Middleware Manager</option></select>
+			</div>
+		</details>
+
+		<details id="i-modsecurity">
+			<summary>ModSecurity <small>web application firewall</small> <span class="state" data-state="modsecurity"></span></summary>
+			<div>
+				<p>Checks requests against the OWASP Core Rule Set. Add <code>modsecurity@file</code> to a resource in Middleware Manager. It can block harmless requests, so test each resource. Uploads over 12.5 MB are refused on those resources. CrowdSec's request inspection does a similar job; you rarely need both.</p>
+				<label class="choice"><input type="checkbox" name="modsecurity.enabled"><span>Turn on ModSecurity</span></label>
+			</div>
+		</details>
+
+		<details id="i-oidc">
+			<summary>OIDC Authentication <small>sign-in with your identity provider, in Traefik</small> <span class="state" data-state="oidc"></span></summary>
+			<div>
+				<p>Pangolin can use an identity provider itself, under Identity Providers in its dashboard, and that is usually the better choice. Use this for a resource that has Pangolin's sign-in turned off, or people sign in twice. Add <code>oidc@file</code> to it in Middleware Manager, and allow <code>https://&lt;resource&gt;/oidc/callback</code> at your provider. Everyone your provider signs in gets access.</p>
+				<label class="choice"><input type="checkbox" name="oidc.enabled"><span>Turn on OIDC Authentication</span></label>
+				<label>Provider address <small>the issuer, for example https://id.example.com</small></label>
+				<input type="text" name="oidc.providerUrl" spellcheck="false">
+				<div class="columns">
+					<div><label>Client ID</label><input type="text" name="oidc.clientId" spellcheck="false"></div>
+					<div><label>Client secret</label><input type="password" name="oidc.clientSecret" autocomplete="new-password"></div>
+				</div>
+				<label>Session secret <small>exactly 32 characters; protects the sign-in cookies</small></label>
+				<input type="password" name="oidc.sessionSecret" autocomplete="new-password">
+				<label>Scopes</label>
+				<input type="text" name="oidc.scopes" spellcheck="false">
+			</div>
+		</details>
+
+		<details id="i-souin">
+			<summary>Souin <small>HTTP cache</small> <span class="state" data-state="souin"></span></summary>
+			<div>
+				<p>Keeps answers in memory and repeats them, as <code>souin@file</code>.</p>
+				<p class="caution">Only add it to public resources, without Pangolin sign-in or access rules. The cache answers before Pangolin checks who is asking.</p>
+				<label class="choice"><input type="checkbox" name="souin.enabled"><span>Turn on Souin</span></label>
+				<label>Keep answers for <small>when the app doesn't say</small></label>
+				<input type="text" name="souin.ttl" spellcheck="false">
+			</div>
+		</details>
+
+		<details id="i-sablier">
+			<summary>Sablier <small>starts containers on demand</small> <span class="state" data-state="sablier"></span></summary>
+			<div>
+				<p>Stops containers on this Umbrel when nobody uses them and starts them for the next visitor. Each group becomes <code>sablier-&lt;group&gt;@file</code>. It only works for containers on this Umbrel, not behind a site connector elsewhere. A container without a health check may answer with error 502 for a moment while it starts. Visitors can start a container before they sign in, and a stopped app also stops for people who use it directly.</p>
+				<p class="caution">This gives part of the app access to Docker. It is limited to listing, starting and stopping the containers you enter here.</p>
+				<label class="choice"><input type="checkbox" name="sablier.enabled"><span>Turn on Sablier</span></label>
+				<label>Groups <small>one per line: group: container, container</small></label>
+				<textarea name="sablier.groups" spellcheck="false" placeholder="jellyfin: jellyfin_server_1"></textarea>
+				<label>Stop after no visits for</label>
+				<input type="text" name="sablier.sessionDuration" spellcheck="false">
+			</div>
+		</details>
+
+		<div class="actions">
+			<button type="submit">Save integrations</button>
+			<span id="integrations-message"></span>
+		</div>
+	</form>
 
 	<section class="card" id="local" hidden>
 		<h2>Connecting Pangolin Site on this Umbrel</h2>
@@ -140,6 +277,97 @@
 	const $ = (id) => document.getElementById(id)
 	let filled = false
 	let status
+
+	let integrations
+	let integrationsFilled = false
+
+	const field = (name) => $('integrations').elements[name]
+	const isOn = (settings, section) => section === 'geo' ? settings.geo.mode !== 'off' : settings[section].enabled
+
+	function showGeo() {
+		const chosen = field('geo.mode').value
+		$('geo-native').hidden = chosen !== 'native'
+		$('geo-plugin').hidden = chosen !== 'plugin'
+	}
+
+	function fillIntegrations() {
+		const {settings} = integrations
+		for (const [section, values] of Object.entries(settings)) {
+			for (const [key, value] of Object.entries(values)) {
+				const input = field(`${section}.${key.replace(/Set$/, '')}`)
+				if (!input) continue
+				if (key.endsWith('Set')) {
+					input.value = ''
+					input.placeholder = value ? 'Saved. Leave empty to keep it.' : ''
+				} else if (input.type === 'checkbox') input.checked = value
+				else if (section === 'sablier' && key === 'groups') input.value = value.map((group) => `${group.name}: ${group.containers.join(', ')}`).join('\n')
+				else if (Array.isArray(value)) input.value = value.join(key === 'scopes' ? ' ' : ', ')
+				else input.value = value
+			}
+		}
+		showGeo()
+	}
+
+	function collectIntegrations() {
+		const result = {}
+		const words = (text) => text.split(/[\s,]+/).filter(Boolean)
+		for (const input of $('integrations').elements) {
+			if (!input.name) continue
+			const [section, key] = input.name.split('.')
+			if (input.type === 'radio' && !input.checked) continue
+			result[section] ??= {}
+			if (input.type === 'checkbox') result[section][key] = input.checked
+			else if (input.type === 'number') result[section][key] = Number(input.value)
+			else if (key === 'countries' || key === 'scopes') result[section][key] = words(input.value)
+			else if (key === 'groups') {
+				result[section][key] = input.value.split('\n').filter((line) => line.trim()).map((line) => {
+					const [name, ...rest] = line.split(':')
+					return {name: name.trim(), containers: words(rest.join(':'))}
+				})
+			} else result[section][key] = input.value
+		}
+		return result
+	}
+
+	function renderIntegrations() {
+		for (const badge of document.querySelectorAll('[data-state]')) {
+			const on = isOn(integrations.settings, badge.dataset.state)
+			badge.textContent = on ? 'On' : 'Off'
+			badge.className = on ? 'state ok' : 'state'
+		}
+		$('manager-link').hidden = !integrations.managerRunning
+		$('geo-database').textContent = integrations.hasGeoDatabase ? 'uploaded' : 'none uploaded yet'
+		const rules = integrations.nativeGeoRules
+		const duplicate = rules > 0 && integrations.settings.geo.mode === 'plugin'
+		const ineffective = rules > 0 && integrations.settings.geo.mode === 'off'
+		$('geo-duplicate').hidden = !duplicate && !ineffective
+		$('geo-duplicate').textContent = duplicate
+			? `Pangolin also has ${rules} enabled country rules, so visitors are checked twice. Remove them in its dashboard or switch to Pangolin's own rules.`
+			: `Pangolin has ${rules} enabled country rules but no country database, so it can't tell where visitors are and the rules don't work as written. Choose Pangolin's own rules and upload one.`
+		if (!integrationsFilled) {
+			fillIntegrations()
+			integrationsFilled = true
+		}
+	}
+
+	async function sendIntegrations(path, type, body) {
+		const message = $('integrations-message')
+		message.className = ''
+		message.textContent = 'Saving…'
+		try {
+			const response = await fetch(path, {method: 'POST', headers: {'content-type': type, 'x-pangolin-settings': '1'}, body})
+			const answer = await response.json()
+			if (!response.ok) throw new Error(answer.error || 'Saving failed')
+			integrations = answer
+			renderIntegrations()
+			refresh()
+			return true
+		} catch (error) {
+			message.className = 'error'
+			message.textContent = error.message
+			return false
+		}
+	}
 
 	function setAll(selector, text) {
 		for (const element of document.querySelectorAll(selector)) element.textContent = text
@@ -168,7 +396,7 @@
 			state.textContent = status.restartNeeded ? 'Restart to apply settings' : 'Running'
 			state.className = status.restartNeeded ? 'state warn' : 'state ok'
 		}
-		$('restart').hidden = !status.restartNeeded
+		$('restart').hidden = !status.restartNeeded && !integrations.restartNeeded
 
 		const domain = applied.baseDomain || status.saved.baseDomain || 'your-domain'
 		setAll('.domain', domain)
@@ -208,13 +436,15 @@
 
 	async function refresh() {
 		try {
-			status = await (await fetch('api/status', {cache: 'no-store'})).json()
+			const responses = await Promise.all(['umbrel/status', 'umbrel/integrations'].map((path) => fetch(path, {cache: 'no-store'})));
+			[status, integrations] = await Promise.all(responses.map((response) => response.json()))
 		} catch {
 			$('state').textContent = 'Not responding'
 			$('state').className = 'state'
 			return
 		}
 		render()
+		renderIntegrations()
 	}
 
 	for (const radio of document.querySelectorAll('input[name=certificates]')) radio.addEventListener('change', showEmail)
@@ -223,7 +453,7 @@
 		event.preventDefault()
 		$('message').className = ''
 		try {
-			const response = await fetch('api/settings', {
+			const response = await fetch('umbrel/settings', {
 				method: 'POST',
 				headers: {'content-type': 'application/json', 'x-pangolin-settings': '1'},
 				body: JSON.stringify({baseDomain: $('baseDomain').value, certificates: mode(), acmeEmail: $('acmeEmail').value}),
@@ -237,6 +467,21 @@
 			$('message').className = 'error'
 			$('message').textContent = error.message
 		}
+	})
+
+	for (const radio of field('geo.mode')) radio.addEventListener('change', showGeo)
+
+	$('integrations').addEventListener('submit', async (event) => {
+		event.preventDefault()
+		if (!(await sendIntegrations('umbrel/integrations', 'application/json', JSON.stringify(collectIntegrations())))) return
+		fillIntegrations()
+		$('integrations-message').textContent = integrations.restartNeeded ? 'Saved. Restart the app to apply.' : 'Saved. Nothing changed.'
+	})
+
+	$('geo-upload').addEventListener('click', async () => {
+		const [file] = $('geo-file').files
+		if (!file) return
+		if (await sendIntegrations('umbrel/geo-database', 'application/octet-stream', file)) $('integrations-message').textContent = 'Country database uploaded. It is used from the next restart.'
 	})
 
 	$('copy').addEventListener('click', async () => {

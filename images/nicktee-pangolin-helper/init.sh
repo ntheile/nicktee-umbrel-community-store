@@ -105,7 +105,9 @@ if [ -s /settings/config-extra.yml ]; then
 fi
 mv "${CONFIG}/config.yml.tmp" "${CONFIG}/config.yml"
 
-# Traefik's static configuration
+# Traefik's static configuration. The one it replaces is kept for this start,
+# because Middleware Manager adds the plugins installed from it there.
+cp "${CONFIG}/traefik/traefik_config.yml" /tmp/previous-traefik_config.yml 2> /dev/null || true
 {
 	cat << EOF
 providers:
@@ -290,6 +292,10 @@ if [ "${CERTIFICATES}" = selfsigned ]; then
 	fi
 	chmod 600 "${CERTS}/ca.key" "${CERTS}/site.key"
 fi
+
+# Optional integrations chosen on the app page. With none enabled this changes
+# nothing above.
+node /opt/umbrel/integrations.js apply /tmp/previous-traefik_config.yml
 
 # What this start applied, for the app page to compare with the saved settings
 if [ "${configured}" = true ]; then

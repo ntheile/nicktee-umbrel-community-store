@@ -50,6 +50,36 @@ LND (rbitcoin) listens on its own ports, so it can run next to Umbrel's Lightnin
 
 Point `pangolin.<your domain>` and `*.<your domain>` at your public IP address, then set the domain and certificates on the app's page.
 
+### Optional integrations
+
+The app's page has an **Integrations** section. Everything in it is off until you turn it on: save, then restart the app from the Umbrel home screen. The first start after that downloads what you chose and takes longer. Badger, which connects Traefik to Pangolin's sign-in, is always on.
+
+| Integration | What the app adds | What you need | How it is applied |
+| --- | --- | --- | --- |
+| [Middleware Manager](https://github.com/hhftechnology/middleware-manager) | Its web interface, opened from the app's page | An admin token you choose | You attach middlewares to single resources in it |
+| [CrowdSec](https://docs.crowdsec.net) | The engine, Traefik's access log and the bouncer plugin | A bouncer key you choose | Everything, or resources you pick |
+| Geo-blocking, Pangolin's own | A country database for Pangolin | `GeoLite2-Country.mmdb` from a free MaxMind account | Country rules on each resource, in Pangolin's dashboard |
+| [GeoBlock](https://github.com/PascalMinder/geoblock) plugin | The plugin | Country codes | Everything, or resources you pick |
+| [Fail2Ban](https://github.com/tomMoulard/fail2ban) | The plugin, with bans kept across restarts | Nothing | Everything, or resources you pick |
+| [ModSecurity](https://github.com/coreruleset/modsecurity-crs-docker) | The firewall with the OWASP Core Rule Set, and the plugin | Middleware Manager | `modsecurity@file` on resources you pick |
+| [OIDC Authentication](https://github.com/sevensolutions/traefik-oidc-auth) | The plugin | Middleware Manager, a client at your identity provider, and a session secret of exactly 32 characters | `oidc@file` on resources you pick |
+| [Souin](https://github.com/darkweak/souin) | The plugin, with an in-memory cache | Middleware Manager | `souin@file` on public resources you pick |
+| [Sablier](https://github.com/sablierapp/sablier) | The service and the plugin | Middleware Manager and the names of containers on this Umbrel | `sablier-<group>@file` on resources you pick |
+
+"Resources you pick" always means attaching the middleware in Middleware Manager, so that needs to be on as well. The app never makes up a key or token: enter your own, for example from a password manager.
+
+Before you turn them on:
+
+- **If resources stop answering after a restart**, a plugin probably couldn't be downloaded. Traefik then turns off every plugin, Badger included. Turn the integration off on the app's page and restart.
+- **Choose one kind of geo-blocking.** Pangolin's own rules look countries up on your Umbrel and are usually the better choice. The GeoBlock plugin sends each new visitor's IP address to get.geojs.io, and blocks visitors whose country it can't find out. The app won't turn on the plugin while Pangolin has country rules enabled.
+- **Site connectors are visitors too.** GeoBlock on everything also blocks connectors in countries you don't allow.
+- **CrowdSec can ban eager but harmless visitors.** To lift a ban, run `sudo docker exec nicktee-pangolin_crowdsec_1 cscli decisions delete --ip <address>` on the Umbrel. The CrowdSec community network is off unless you choose it.
+- **Middlewares from Middleware Manager run before Pangolin's sign-in.** A cache can therefore answer before Pangolin checks who is asking: use Souin only on resources without sign-in or access rules.
+- **Pangolin has identity providers built in.** Prefer those to OIDC Authentication, unless a resource has Pangolin's sign-in turned off.
+- **Sablier gets limited access to Docker**: it can only list, start and stop the containers you enter. It can't reach containers behind a site connector. A container without a health check may answer with error 502 for a moment while it starts.
+
+### Pangolin Site
+
 **Pangolin Site** connects an Umbrel to a Pangolin server. Add a site in the Pangolin dashboard and paste its endpoint, ID and secret into the app. No ports need to be opened on the Umbrel's network.
 
 ## Magnitude + Pi

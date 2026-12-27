@@ -36,6 +36,14 @@ The Bitcoin node apps support regtest and mainnet and start on **regtest**, so i
 
 Apps that depend on a Bitcoin node (Lightning Node, Spaces) take the network from `APP_BITCOIN_NETWORK` and keep separate state for each network.
 
+## Optional services
+
+Pangolin's integrations are Compose services with a profile each. `exports.sh` sets `COMPOSE_PROFILES` from the services the saved settings ask for, so services that are off are neither downloaded nor started. When the app stops or is uninstalled it selects every profile, so a service that was just turned off is removed too. With every integration off, the start script leaves Pangolin's and Traefik's configuration exactly as it was before integrations existed.
+
+Traefik plugins are pinned by version in `images/nicktee-pangolin-helper/integrations.js`, and services by digest in the compose file. Check a new plugin version against the pinned Traefik: one plugin that doesn't load turns off all of them, including the one that enforces Pangolin's sign-in.
+
+Only `docker-gate.js` gets the Docker socket, and only while Sablier is on. Sablier reaches Docker through it, and it allows only listing, inspecting, starting and stopping the containers entered on the app's page.
+
 ## Images
 
 Images are built from source in their Dockerfile, for linux/amd64 and linux/arm64, and published to `ghcr.io/ntheile/<image>`. Compose files refer to them as `ghcr.io/ntheile/<image>:<version>@sha256:<digest>`; `scripts/publish.sh` writes the digest after pushing. Images from other publishers are pinned by digest too.

@@ -71,6 +71,7 @@ The app's page has an **Integrations** section. Everything in it is off until yo
 Before you turn them on:
 
 - **If resources stop answering after a restart**, a plugin probably couldn't be downloaded. Traefik then turns off every plugin, Badger included. Turn the integration off on the app's page and restart.
+- **Detach before you turn off.** If an integration is still attached to a resource in Middleware Manager when you turn it off, that resource answers with error 404. Detach it there first, or turn it back on and restart. Turning off Middleware Manager itself removes everything attached in it.
 - **Choose one kind of geo-blocking.** Pangolin's own rules look countries up on your Umbrel and are usually the better choice. The GeoBlock plugin sends each new visitor's IP address to get.geojs.io, and blocks visitors whose country it can't find out. The app won't turn on the plugin while Pangolin has country rules enabled.
 - **Site connectors are visitors too.** GeoBlock on everything also blocks connectors in countries you don't allow.
 - **CrowdSec can ban eager but harmless visitors.** To lift a ban, run `sudo docker exec nicktee-pangolin_crowdsec_1 cscli decisions delete --ip <address>` on the Umbrel. The CrowdSec community network is off unless you choose it.

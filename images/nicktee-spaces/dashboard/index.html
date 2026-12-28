@@ -489,12 +489,19 @@
 
   function fillTable(id, headings, rows, empty) {
     const table = byId(id)
+    // The page refreshes every few seconds. Rows that look the same are left in
+    // place, because replacing a button while it is being pressed loses the click.
+    // Nothing changes while a button in the table is working; its action refreshes.
+    const fill = (...rows) => {
+      if (table.querySelector('button:disabled')) return
+      if (rows.length !== table.children.length || rows.some((row, index) => !row.isEqualNode(table.children[index]))) table.replaceChildren(...rows)
+    }
     if (!rows.length) {
-      table.replaceChildren(el('tr', {}, el('td', {className: 'empty', colSpan: headings.length || 1}, empty)))
+      fill(el('tr', {}, el('td', {className: 'empty', colSpan: headings.length || 1}, empty)))
       return
     }
     const head = headings.length ? [el('tr', {}, ...headings.map((heading) => el('th', {textContent: heading, className: heading === '' ? 'actions' : ''})))] : []
-    table.replaceChildren(
+    fill(
       ...head,
       ...rows.map((cells) => el('tr', {}, ...cells.map((cell, index) => el('td', {className: index === cells.length - 1 && headings[index] === '' ? 'actions' : ''}, cell)))),
     )
@@ -541,15 +548,20 @@
     )
     form.addEventListener('submit', (event) => {
       event.preventDefault()
-      run(event.submitter, type === 'open' ? `Opening an auction for ${name}…` : `Bidding on ${name}…`, async () => {
-        await walletRequest({request: type, name, amount: Number(amount.value)})
+      const bid = Number(amount.value)
+      run(event.submitter, type === 'open' ? `Opening an auction for ${name} at ${sats(bid)}…` : `Bidding ${sats(bid)} on ${name}…`, async () => {
+        await walletRequest({request: type, name, amount: bid})
         return type === 'open'
-          ? `You opened an auction for ${name}. ${confirmHint()}`
-          : `Your bid on ${name} was sent. ${confirmHint()}`
+          ? `You opened an auction for ${name} at ${sats(bid)}. ${confirmHint()}`
+          : `Your bid of ${sats(bid)} on ${name} was sent. ${confirmHint()}`
       })
     })
     return form
   }
+
+  // The search result on screen. It is updated in place on every refresh, so an
+  // amount being typed, the focus and a click on its button all survive.
+  let shown = null
 
   function renderResult() {
     const holder = byId('result')
@@ -558,7 +570,10 @@
     if (!found || found.name !== lastSearch) return
     const name = found.name
     const mine = mySpaces().find((entry) => entry.name === name)
-    const needsWallet = !selectedWallet ? el('p', {}, 'Create a wallet first, on the Wallet page.') : null
+    // An action is rebuilt only when its key changes
+    const bid = (label, minimum, type) => (selectedWallet
+      ? {key: type, minimum, make: () => bidForm(name, label, minimum, type)}
+      : {key: 'no wallet', make: () => el('p', {}, 'Create a wallet first, on the Wallet page.')})
     let icon = '✓', tone = 'good', title, text, action = null
 
     if (mine?.standing === 'pending') {
@@ -567,7 +582,7 @@
     } else if (!found.space) {
       title = `${name} is available`
       text = 'Nobody has opened an auction for it. Place the opening bid to start one.'
-      action = needsWallet || bidForm(name, 'Open auction', 1000, 'open')
+      action = bid('Open auction', 1000, 'open')
     } else {
       const status = spaceStatus(found.space, height(), mine?.standing)
       const burned = found.space.covenant.total_burned
@@ -575,32 +590,42 @@
         icon = mine ? '✓' : '×'; tone = mine ? 'good' : 'neutral'
         title = mine ? `You own ${name}` : `${name} is taken`
         text = status.detail
-        if (mine) action = button('Manage', () => { location.hash = `#/space/${name}` })
+        if (mine) action = {key: 'manage', make: () => button('Manage', () => { location.hash = `#/space/${name}` })}
       } else if (status.key === 'queued') {
         icon = '⏳'; tone = 'info'
         title = mine?.standing === 'winning' ? `You have the highest bid on ${name}` : `${name} is waiting to enter auction`
         text = `${status.detail}. The 10 highest bids in the queue enter auction at the next rollout.`
-        if (mine?.standing !== 'winning') action = needsWallet || bidForm(name, 'Place bid', burned + 1, 'bid')
+        if (mine?.standing !== 'winning') action = bid('Place bid', burned + 1, 'bid')
       } else if (status.key === 'auction') {
         icon = '⚑'; tone = 'warn'
         title = mine?.standing === 'winning' ? `You're winning ${name}` : `${name} is in auction`
         text = status.detail
         action = mine?.standing === 'winning'
-          ? (isRegtest() ? button(`Mine to ${block(status.claimHeight)}`, mineTo(status.claimHeight, name), 'secondary') : null)
-          : needsWallet || bidForm(name, 'Place bid', burned + 1, 'bid')
+          ? (isRegtest() ? {key: `mine to ${status.claimHeight}`, make: () => button(`Mine to ${block(status.claimHeight)}`, mineTo(status.claimHeight, name), 'secondary')} : null)
+          : bid('Place bid', burned + 1, 'bid')
       } else if (status.key === 'won') {
         icon = mine?.standing === 'winning' ? '✓' : '×'; tone = mine?.standing === 'winning' ? 'good' : 'neutral'
         title = mine?.standing === 'winning' ? `You won ${name}` : `The auction for ${name} has ended`
         text = mine?.standing === 'winning' ? `${status.detail}. Register it to make it yours.` : `${status.detail}. The winner hasn't registered it yet, so a higher bid can still take it.`
-        action = mine?.standing === 'winning' ? button('Register', register(name)) : needsWallet || bidForm(name, 'Place bid', burned + 1, 'bid')
+        action = mine?.standing === 'winning' ? {key: 'register', make: () => button('Register', register(name))} : bid('Place bid', burned + 1, 'bid')
       } else {
         icon = '?'; tone = 'neutral'; title = name; text = status.chip
       }
     }
-    holder.replaceChildren(el('div', {className: 'card result'},
-      el('div', {className: `icon ${tone}`, textContent: icon}),
-      el('div', {className: 'body'}, el('h2', {textContent: title}), el('p', {textContent: text}), action),
-    ))
+    const key = JSON.stringify([name, selectedWallet, action?.key])
+    if (shown?.key !== key) {
+      const actionNode = action ? action.make() : null
+      shown = {key, icon: el('div', {}), title: el('h2', {}), text: el('p', {}), amount: actionNode?.querySelector('input')}
+      holder.replaceChildren(el('div', {className: 'card result'}, shown.icon, el('div', {className: 'body'}, shown.title, shown.text, actionNode)))
+    }
+    shown.icon.className = `icon ${tone}`
+    shown.icon.textContent = icon
+    shown.title.textContent = title
+    shown.text.textContent = text
+    // When someone else bids, only the minimum moves. The amount stays as it was,
+    // so a bid is never more than what the person saw, and the browser refuses
+    // one that is now too low.
+    if (shown.amount) shown.amount.min = String(action.minimum)
   }
 
   async function search(name) {

@@ -12,14 +12,14 @@ ARG RUST_IMAGE=rust:1.96.1-trixie@sha256:1f0dbad1df66647807e6952d1db85d0b2bda760
 # Python runs the start-up checks and the dashboard. Python's own image is
 # Debian trixie with Python installed, so the final stage runs nothing on the
 # target platform and arm64 builds without emulation.
-ARG RUNTIME_IMAGE=python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+ARG RUNTIME_IMAGE=python:3.13-slim-trixie@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
 
 # https://github.com/spacesprotocol/spaces, main at the v0.5.0 release
 ARG SPACES_REPO=https://github.com/spacesprotocol/spaces.git
 ARG SPACES_COMMIT=7aed5ccf2c12390702205343fe2822fe05830229
-# https://github.com/spacesprotocol/subs, main after "spaces-bumps" (#18)
+# https://github.com/spacesprotocol/subs, main after "rename-handle-keyname" (#20)
 ARG SUBS_REPO=https://github.com/spacesprotocol/subs.git
-ARG SUBS_COMMIT=4dcc9237af3a807497d4b1532729842ee5dcdb68
+ARG SUBS_COMMIT=f49a1f6257bc6cc317add3b613732b1b80fd2dc4
 
 FROM --platform=$BUILDPLATFORM ${RUST_IMAGE} AS toolchain
 ARG TARGETARCH
@@ -83,13 +83,6 @@ RUN set -eux; \
     git fetch --quiet --depth 1 "${SUBS_REPO}" "${SUBS_COMMIT}"; \
     git checkout --quiet FETCH_HEAD; \
     test "$(git rev-parse HEAD)" = "${SUBS_COMMIT}"
-# risc0-circuit-recursion's build script downloads this file from an S3 bucket
-# that no longer serves it (403). The same file, pinned by the crate's own
-# SHA-256, is in risc0's repository (Git LFS) at the matching release.
-ADD --checksum=sha256:744b999f0a35b3c86753311c7efb2a0054be21727095cf105af6ee7d3f4d8849 \
-    https://media.githubusercontent.com/media/risc0/risc0/v3.0.5/risc0/circuit/recursion/src/recursion_zkr.zip \
-    /src/risc0/recursion_zkr.zip
-ENV RECURSION_SRC_PATH=/src/risc0/recursion_zkr.zip
 # subs signs transactions with a spaced wallet and has no authentication, and
 # it and its prover listen on every interface. Inside the app that would let
 # any other app on the Umbrel use the wallet. Both are built to listen on the

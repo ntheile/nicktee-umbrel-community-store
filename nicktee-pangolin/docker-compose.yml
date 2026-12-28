@@ -9,7 +9,7 @@ services:
   # Runs before every start: writes Pangolin's and Traefik's configuration from
   # the settings saved on the app page and makes the certificates
   init:
-    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.28.3-2@sha256:fad6b54cface16ba67617d0e82b884f73467dc04b5bc3e9cb152a8631f69136f
+    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.29.0-1@sha256:a326601b951f5f715cdfa09fb18b4fd9217139f65a08bdb638c605ad6be22baf
     restart: "no"
     network_mode: none
     entrypoint: ["sh", "/opt/umbrel/init.sh"]
@@ -97,7 +97,7 @@ services:
   # data and writes only the settings folder. It is on both networks to pass
   # Middleware Manager's interface through to Umbrel's sign-in.
   page:
-    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.28.3-2@sha256:fad6b54cface16ba67617d0e82b884f73467dc04b5bc3e9cb152a8631f69136f
+    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.29.0-1@sha256:a326601b951f5f715cdfa09fb18b4fd9217139f65a08bdb638c605ad6be22baf
     restart: unless-stopped
     stop_grace_period: 1s
     entrypoint: ["node", "/opt/umbrel/page/server.js"]
@@ -170,7 +170,7 @@ services:
 
   # Keeps the access log Traefik writes for CrowdSec from filling the disk
   access-log:
-    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.28.3-2@sha256:fad6b54cface16ba67617d0e82b884f73467dc04b5bc3e9cb152a8631f69136f
+    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.29.0-1@sha256:a326601b951f5f715cdfa09fb18b4fd9217139f65a08bdb638c605ad6be22baf
     profiles: [crowdsec]
     restart: unless-stopped
     stop_grace_period: 1s
@@ -195,7 +195,7 @@ services:
 
   # Where ModSecurity sends the requests it approves: answers 200 to everything
   modsecurity-ok:
-    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.28.3-2@sha256:fad6b54cface16ba67617d0e82b884f73467dc04b5bc3e9cb152a8631f69136f
+    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.29.0-1@sha256:a326601b951f5f715cdfa09fb18b4fd9217139f65a08bdb638c605ad6be22baf
     profiles: [modsecurity]
     restart: unless-stopped
     stop_grace_period: 1s
@@ -228,7 +228,7 @@ services:
   # Lets Sablier list, start and stop the containers entered on the app page,
   # and refuses every other Docker request
   docker-gate:
-    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.28.3-2@sha256:fad6b54cface16ba67617d0e82b884f73467dc04b5bc3e9cb152a8631f69136f
+    image: ghcr.io/ntheile/nicktee-pangolin-helper:1.29.0-1@sha256:a326601b951f5f715cdfa09fb18b4fd9217139f65a08bdb638c605ad6be22baf
     profiles: [sablier]
     restart: unless-stopped
     stop_grace_period: 1s

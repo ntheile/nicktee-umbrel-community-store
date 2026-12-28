@@ -2,7 +2,7 @@ manifestVersion: 1
 id: nicktee-magnitude-pi
 category: ai
 name: Magnitude + Pi
-version: "0.3.24-pi.2"
+version: "0.3.57-pi.1"
 tagline: Run local models and code with Pi
 description: Manage local models in Magnitude and use them from Pi through a private T3 Code environment. Download a model in Magnitude to get started.
 developer: Magnitude, Pi and T3 Code contributors
@@ -17,4 +17,9 @@ gallery: []
 path: ""
 permissions:
   - GPU
+releaseNotes: >-
+  Updates Magnitude from 0.3.24 to 0.3.57, Pi from 1.9.0 to 1.12.0 and T3 Code from 0.1.15 to 0.1.18. Magnitude is faster, handles tight memory better, lets you set RAM and VRAM limits, and has updated dependencies with security fixes. Its chats are now stored in a new format.
+
+
+  The first start after the update rebuilds the Pi and T3 Code container on your device, so it takes a few minutes and needs an internet connection. Your models, projects, sessions and paired devices are kept.
 submitter: Nicktee

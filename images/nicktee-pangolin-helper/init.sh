@@ -99,6 +99,12 @@ flags:
     disable_signup_without_invite: true
     disable_user_create_org: false
     allow_raw_resources: true
+    # Since 1.29 Pangolin serves its admin API and an MCP server for AI agents
+    # on the dashboard's public address unless told not to
+    disable_integration_api_on_dashboard: true
+
+mcp:
+    enabled: false
 EOF
 if [ -s /settings/config-extra.yml ]; then
 	{ echo; cat /settings/config-extra.yml; } >> "${CONFIG}/config.yml.tmp"

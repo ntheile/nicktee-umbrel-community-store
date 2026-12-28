@@ -17,7 +17,7 @@ RUN case "${TARGETARCH}" in \
 	&& tar -xzf busybox-extras-*.apk -C /out bin/busybox-extras 2> /dev/null \
 	&& test -x /out/bin/busybox-extras
 
-FROM fosrl/pangolin-cli:0.24.3@sha256:6d3d7e3ad591c600f2542a48ca4b342efc89ea17aa10fdca8c594c6d80100beb
+FROM fosrl/pangolin-cli:0.25.0@sha256:8da0af310c59cae3d0d21fc2727e62c431ec30b75a0ae1ef68e7576fe587c562
 
 COPY --from=httpd /out/bin/busybox-extras /bin/busybox-extras
 COPY --chmod=0755 run.sh /opt/umbrel/run.sh

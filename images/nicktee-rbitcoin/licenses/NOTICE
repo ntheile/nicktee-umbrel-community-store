@@ -6,9 +6,9 @@ store. It is not an official rbitcoin release, and it is not made or endorsed
 by the rbitcoin project.
 
 rbitcoin (rbitcoin-node, rbitcoin-cli in /usr/local/bin)
-  rbitcoin's own release binaries, v0.10.2, from
+  rbitcoin's own release binaries, v0.10.5, from
   https://github.com/rbitcoin-org/rbitcoin (commit
-  b4f5fa1e6d2a1824a049a64da9fa002ebb04ee12).
+  05e86055e0c25e7a92f8063518d4d3921674998b).
   License: MIT or Apache-2.0, at your option. See LICENSE-MIT and
   LICENSE-APACHE in this directory. The Rust crates built into the binaries
   keep their own licenses.
